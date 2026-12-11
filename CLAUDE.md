@@ -1,0 +1,58 @@
+# Kodi Remote: notes for Claude
+
+A small macOS remote control for Kodi. See README.md for features, layout and commands.
+
+## Language
+
+- Talk to the user in **German**.
+- Code, comments, UI text, README and commit messages are in **English**.
+
+## Hard constraints
+
+- Talk to Kodi only via **JSON-RPC over WebSocket** (`ws://<host>:9090/jsonrpc`). Do not use Kodi's HTTP
+  control or web interface (port 8080).
+- `src/Kodi-Remote.html` must keep working when opened directly as a local file (`file://`) and inside
+  the app. So: no build step, no framework, no ES modules (`import`/`export` are blocked for `file://`
+  in Chrome/Firefox), no CDN dependencies. Everything stays in this one file.
+- Don't suggest hosting the page on a website: an HTTPS page may not open `ws://` connections to the LAN.
+
+## Architecture of the script (keep it this way)
+
+- `Media`: pure helpers without state or DOM. Keep them between the `// <media>` and `// </media>`
+  markers. `tests/test_media.mjs` loads that code. New pure logic goes here, with a unit test.
+- `KodiConnection`: WebSocket, retries, timeouts, JSON-RPC. Events: `status`, `notification`.
+- Models (`Settings`, `Player`, `Volume`, `Queue`, `Remote`): state and Kodi commands, **no DOM access**.
+  They subscribe to Kodi notifications themselves and report changes as `EventTarget` events.
+- Views (`Toast`, `ConnectionView`, `NowPlayingView`, `VolumeView`, `RemoteView`, `LinkView`, `QueueView`):
+  the **only** code that touches the DOM. They render their model and turn clicks and keys into model calls.
+- `App`: creates and connects everything and runs the refresh timer.
+- Private state uses `#fields`. Model commands throw on errors; views show them via `toast.run(...)`.
+
+## macOS app (`macos/`)
+
+- `main.js` is JXA, run by `osascript` from `macos/KodiRemote`. It opens a WKWebView with the HTML file.
+- `ObjC.registerSubclass` must be called **without** `protocols` (JXA fails with "protocol does not exist").
+- The menu bar would say "osascript"; `main.js` patches `CFBundleName` in memory before
+  `NSApplication.sharedApplication`. Keep that order.
+- Settings (Kodi address) are stored via NSUserDefaults, suite `local.kodi-remote`, through the
+  `kodiStore` message handler and `window.__kodiSaved`.
+- JXA has no tests here. After changing `macos/`, run the app and check it actually starts.
+
+## After every change
+
+1. Run the tests:
+   - `node --test tests/test_media.mjs`
+   - `python3 tests/test_ui.py` (needs `pip install websockets playwright` and `python3 -m playwright install chromium`)
+2. If a file that goes into the app changed (`src/Kodi-Remote.html` or anything in `macos/`), run
+   `./build.sh --install` so the installed app matches the repo, then tell the user to restart it (Cmd+Q, open again).
+3. When the change uses a new Kodi JSON-RPC method or notification, extend `tests/mock_kodi.py` so it
+   behaves like Kodi, and add a check to `tests/test_ui.py`.
+
+## Git
+
+- Commit only when the user asks for it (or when a multi-step change was agreed to land as separate commits).
+- Use the user's git identity as configured; don't pass a different author.
+- No `Co-Authored-By` or other Claude attribution lines in commits (also disabled in `.claude/settings.json`).
+- Small, focused commits. Keep behavior-preserving refactors separate from feature changes.
+- Commit messages in English: short imperative subject, body explaining what changed and why.
+- `.github/modernize/` belongs to a VS Code extension and is git-ignored; leave it alone.
