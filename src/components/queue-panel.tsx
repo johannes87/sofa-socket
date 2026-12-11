@@ -54,7 +54,7 @@ function QueueList() {
   const run = (fn: () => Promise<unknown>) => toast.run(fn);
   const describe = (item: KodiItem, isCurrent: boolean): Description => {
     // Kodi often only knows the real title once an item plays; use it for the current entry
-    if (isCurrent && !item.title && now && now.hasTitle) return now;
+    if (isCurrent && !item.title && now?.hasTitle) return now;
     return Media.describe(item, music ? "audio" : "video");
   };
 

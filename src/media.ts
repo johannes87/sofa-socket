@@ -27,9 +27,9 @@ export const Media = {
   fileLabel(file: string | undefined): string {
     if (!file) return "Unknown";
     const yt = file.match(/plugin\.video\.youtube\/play\/\?video_id=([\w-]{11})/);
-    if (yt) return "YouTube video " + yt[1];
+    if (yt) return `YouTube video ${yt[1]}`;
     const addon = file.match(/^plugin:\/\/plugin\.(?:video|audio)\.([^/?#]+)/);
-    if (addon) return addon[1] + " (add-on item)";
+    if (addon) return `${addon[1]} (add-on item)`;
     try { return decodeURIComponent(file.replace(/[?#].*$/, "").split("/").filter(Boolean).pop() || file); }
     catch { return file; }
   },
@@ -58,7 +58,7 @@ export const Media = {
   /** What to hand to Kodi for a link: YouTube links become YouTube add-on URLs. */
   toKodiFile(url: string): string {
     const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
-    if (yt) return "plugin://plugin.video.youtube/play/?video_id=" + yt[1];
+    if (yt) return `plugin://plugin.video.youtube/play/?video_id=${yt[1]}`;
     return url;
   },
 

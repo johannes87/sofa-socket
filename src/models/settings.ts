@@ -17,7 +17,7 @@ export class Settings {
 
   constructor(win: AppWindow = window) {
     this.#saved = win.__kodiSaved || {};
-    this.#native = win.webkit && win.webkit.messageHandlers && win.webkit.messageHandlers.kodiStore;
+    this.#native = win.webkit?.messageHandlers?.kodiStore;
   }
 
   /** The stored value, or fallback when nothing is stored. */

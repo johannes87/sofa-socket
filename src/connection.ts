@@ -6,7 +6,7 @@ export type ConnectionState = "connecting" | "open" | "retrying" | "closed" | "i
 export type StatusDetail = { state: ConnectionState; host: string; port: string };
 export type ConnectionEvents = { status: StatusDetail; notification: KodiNotification };
 
-type PendingCall = { resolve: (result: any) => void; reject: (error: Error) => void; timer: number; method: string };
+type PendingCall = { resolve: (result: unknown) => void; reject: (error: Error) => void; timer: number; method: string };
 
 /**
  * Owns the WebSocket to Kodi: connecting, retrying, timeouts and matching
@@ -54,7 +54,7 @@ export class KodiConnection extends Emitter<ConnectionEvents> {
       const id = this.#nextId++;
       const timer = setTimeout(() => {
         this.#pending.delete(id);
-        reject(new Error("Timeout: " + method));
+        reject(new Error(`Timeout: ${method}`));
       }, KodiConnection.CALL_TIMEOUT_MS);
       this.#pending.set(id, { resolve, reject, timer, method });
       const msg: { jsonrpc: string; method: string; id: number; params?: object } = { jsonrpc: "2.0", method, id };
@@ -107,7 +107,7 @@ export class KodiConnection extends Emitter<ConnectionEvents> {
         this.#pending.delete(m.id);
         clearTimeout(p.timer);
         if (m.error) {
-          const detail = m.error.data && m.error.data.message ? ` (${m.error.data.message})` : "";
+          const detail = m.error.data?.message ? ` (${m.error.data.message})` : "";
           p.reject(new Error(`${p.method}: ${m.error.message}${detail}`));
         } else {
           p.resolve(m.result);

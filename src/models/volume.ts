@@ -19,8 +19,11 @@ export class Volume extends Emitter<{ change: undefined }> {
     });
   }
 
-  /** Takes values reported by Kodi; missing values keep their old state. */
-  update(volume?: number, muted?: boolean): void {
+  /**
+   * Takes values reported by Kodi: volume a number 0…100, muted a boolean. Missing values or
+   * values of another type keep the old state.
+   */
+  update(volume?: unknown, muted?: unknown): void {
     if (typeof volume === "number") this.volume = volume;
     if (typeof muted === "boolean") this.muted = muted;
     this.emit("change");

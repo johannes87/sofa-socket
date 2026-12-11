@@ -34,7 +34,7 @@ export function ConnectionPanel() {
   useEffect(() => kodiInfo.on("change", () => {
     const { app, api } = kodiInfo;
     const v = app.version || { major: undefined, minor: undefined };
-    const kodi = `${app.name || "Kodi"} ${v.major ?? ""}${v.minor !== undefined ? "." + v.minor : ""}`;
+    const kodi = `${app.name || "Kodi"} ${v.major ?? ""}${v.minor !== undefined ? `.${v.minor}` : ""}`;
     setStatus({ colour: "ok", text: `Connected to ${kodi} at ${kodiInfo.host} (API ${api.major}.${api.minor})` });
   }), [kodiInfo]);
 

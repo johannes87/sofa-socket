@@ -35,7 +35,7 @@ export function NowPlaying() {
         role="slider" aria-label="Position" tabIndex={p ? 0 : -1} aria-disabled={!p}
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentage)}
         aria-valuetext={p ? `${Media.fmtTime(p.time)} of ${Media.fmtTime(p.totaltime)}` : undefined}>
-        <div id="progressBar" style={{ width: p ? percentage + "%" : "0" }}></div>
+        <div id="progressBar" style={{ width: p ? `${percentage}%` : "0" }}></div>
       </div>
       <div className={styles.times}>
         <span id="tCur">{p ? Media.fmtTime(p.time) : "0:00"}</span>

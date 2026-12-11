@@ -14,17 +14,6 @@
   }
 }
 
-.list {
-  list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto;
-  li {
-    display: flex; align-items: center; gap: 8px; padding: 0 6px; border-radius: var(--radius-row);
-    &:hover { background: var(--panel2); }
-    &[aria-current="true"] { background: var(--accent-soft); }
-    &[aria-current="true"] .num { color: var(--accent); }
-    &:hover .button, &:focus-within .button { opacity: 1; }
-  }
-}
-
 /* Number, title and duration: one button that plays the item. Looks like plain row content. */
 .play {
   display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
@@ -43,6 +32,18 @@
 .button {
   padding: 2px 7px; font-size: 12px; flex: none; opacity: 0;
   &:disabled { visibility: hidden; }
+}
+
+/* The list; state-dependent styles of the row parts come after the parts themselves. */
+.list {
+  list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto;
+  li {
+    display: flex; align-items: center; gap: 8px; padding: 0 6px; border-radius: var(--radius-row);
+    &:hover { background: var(--panel2); }
+    &[aria-current="true"] { background: var(--accent-soft); }
+    &[aria-current="true"] .num { color: var(--accent); }
+    &:hover .button, &:focus-within .button { opacity: 1; }
+  }
 }
 
 .empty { color: var(--muted); font-size: 13px; padding: 8px 2px 0; }

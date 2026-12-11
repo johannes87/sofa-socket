@@ -70,15 +70,15 @@ export type KodiResults = {
 };
 
 /**
- * A message Kodi sends on its own, e.g. Player.OnPlay. data depends on the method,
- * e.g. { volume, muted } for Application.OnVolumeChanged.
+ * A message Kodi sends on its own, e.g. Player.OnPlay. The fields of data depend on the method,
+ * e.g. { volume, muted } for Application.OnVolumeChanged; check their types before using them.
  */
-export type KodiNotification = { method: string; params: { data?: any; sender?: string } };
+export type KodiNotification = { method: string; params: { data?: Record<string, unknown>; sender?: string } };
 
 /** Anything Kodi sends over the socket: a response (id, result or error) or a notification. */
 export interface KodiMessage {
   id?: number;
-  result?: any;
+  result?: unknown;
   error?: { code: number; message: string; data?: { message?: string } };
   method?: string;
   params?: KodiNotification["params"];
