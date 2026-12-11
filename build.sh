@@ -1,0 +1,32 @@
+#!/bin/sh
+# Builds "Kodi Remote.app" from the sources in this repo.
+#   ./build.sh            -> build/Kodi Remote.app
+#   ./build.sh --install  -> additionally replaces ~/Applications/Kodi Remote.app
+set -eu
+
+cd "$(dirname "$0")"
+APP_NAME="Kodi Remote"
+APP="build/$APP_NAME.app"
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+
+cp macos/Info.plist        "$APP/Contents/Info.plist"
+cp macos/KodiRemote        "$APP/Contents/MacOS/KodiRemote"
+cp macos/main.js           "$APP/Contents/Resources/main.js"
+cp macos/AppIcon.icns      "$APP/Contents/Resources/AppIcon.icns"
+cp src/Kodi-Remote.html    "$APP/Contents/Resources/Kodi-Remote.html"
+chmod 755 "$APP/Contents/MacOS/KodiRemote"
+
+echo "Built $APP"
+
+if [ "${1:-}" = "--install" ]; then
+  DEST="$HOME/Applications/$APP_NAME.app"
+  if pgrep -f "$DEST/Contents/MacOS/" >/dev/null 2>&1; then
+    echo "Note: $APP_NAME is running. Quit it (Cmd+Q) and start it again to use the new build."
+  fi
+  mkdir -p "$HOME/Applications"
+  rm -rf "$DEST"
+  cp -R "$APP" "$DEST"
+  echo "Installed to $DEST"
+fi

@@ -1,0 +1,155 @@
+"""UI tests: open src/Kodi-Remote.html in headless Chromium against the simulated Kodi.
+
+    pip install websockets playwright && python3 -m playwright install chromium
+    python3 tests/test_ui.py
+"""
+import asyncio
+import sys
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+sys.path.insert(0, str(Path(__file__).parent))
+from mock_kodi import MockKodi  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGE = (ROOT / "src" / "Kodi-Remote.html").as_uri()
+SHOTS = ROOT / "tests" / "screenshots"
+
+failures = []
+
+
+def check(name, cond, detail=""):
+    print(("ok   " if cond else "FAIL ") + name + (f"  ({detail})" if detail and not cond else ""))
+    if not cond:
+        failures.append(name)
+
+
+async def queue_rows(pg):
+    await pg.wait_for_timeout(700)
+    return await pg.eval_on_selector_all(
+        "#queue li", "els => els.map(e => (e.classList.contains('current') ? '*' : '') + e.querySelector('.qtitle').textContent)")
+
+
+async def connect(pg, port="9090"):
+    await pg.goto(PAGE)
+    await pg.fill("#host", "127.0.0.1")
+    await pg.fill("#port", port)
+    await pg.press("#host", "Enter")
+    await pg.wait_for_timeout(700)
+
+
+async def test_connect_and_controls(browser):
+    kodi = MockKodi()
+    kodi.playlists[1].append(MockKodi.make_item("/m/Pilot.mkv", "Pilot", type="episode", showtitle="Some Show", season=1, episode=2))
+    kodi.active = (1, 0)
+    async with kodi.serve():
+        pg = await browser.new_page(viewport={"width": 460, "height": 1300})
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        await connect(pg)
+        check("status shows connection", "Connected to Kodi 21.3" in await pg.text_content("#statusText"))
+        check("now playing title", await pg.text_content("#nowTitle") == "Pilot")
+        check("episode subtitle", await pg.text_content("#nowSub") == "Some Show · S01E02")
+        await pg.click("#ppBtn")
+        await pg.keyboard.press("ArrowUp")
+        await pg.keyboard.press("Enter")
+        await pg.click("button[data-act=volup]")
+        await pg.wait_for_timeout(500)
+        check("controls send JSON-RPC", {"Player.PlayPause", "Input.Up", "Input.Select", "Application.SetVolume"} <= set(kodi.calls))
+        check("volume notification updates UI", await pg.text_content("#volVal") == "45")
+        SHOTS.mkdir(exist_ok=True)
+        await pg.screenshot(path=str(SHOTS / "main.png"), full_page=True)
+        check("no page errors", not errors, "; ".join(errors))
+        await pg.close()
+
+
+async def test_typing_does_not_use_partial_address(browser):
+    kodi = MockKodi()
+    async with kodi.serve():
+        pg = await browser.new_page()
+        urls = []
+        pg.on("websocket", lambda w: urls.append(w.url))
+        await connect(pg, port="9091")        # nothing listens there -> retry loop
+        await pg.fill("#port", "9090")
+        await pg.click("#host", click_count=3)
+        await pg.keyboard.press("Backspace")
+        for ch in "127.0.0.1":                # type slowly across a retry
+            await pg.keyboard.type(ch)
+            await pg.wait_for_timeout(700)
+        await pg.keyboard.press("Enter")
+        await pg.wait_for_timeout(700)
+        check("no connection attempt with a half-typed address",
+              all("127.0.0.1:909" in u for u in urls), str(urls))
+        check("connects after Enter", "Connected" in await pg.text_content("#statusText"))
+        await pg.close()
+
+
+async def test_queue(browser):
+    kodi = MockKodi()
+    kodi.playlists[1].append(MockKodi.make_item("/media/Film A.mkv", "Film A", type="movie", runtime=5400))
+    async with kodi.serve():
+        pg = await browser.new_page(viewport={"width": 460, "height": 1300})
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        await connect(pg)
+        check("queue shown while idle", await queue_rows(pg) == ["Film A"])
+
+        await pg.fill("#urlIn", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        await pg.click("#urlQueueBtn")
+        check("queue while idle starts playback, resolved title shown",
+              await queue_rows(pg) == ["Film A", "*Resolved YouTube title"], str(await queue_rows(pg)))
+
+        await pg.fill("#urlIn", "https://youtu.be/aaaaaaaaaaa")
+        await pg.press("#urlIn", "Shift+Enter")
+        check("play next inserts after current, no 'play' label",
+              await queue_rows(pg) == ["Film A", "*Resolved YouTube title", "YouTube video aaaaaaaaaaa"], str(await queue_rows(pg)))
+
+        await pg.fill("#urlIn", "https://example.com/c.mkv")
+        await pg.press("#urlIn", "Enter")
+        rows = await queue_rows(pg)
+        check("play now inserts after current and jumps there", rows[2] == "*c.mkv", str(rows))
+
+        await pg.click("#queue li:nth-child(1)")
+        check("click plays item", (await queue_rows(pg))[0] == "*Film A")
+
+        await pg.hover("#queue li:last-child")
+        await pg.click("#queue li:last-child button[title=Remove]")
+        check("remove item", len(await queue_rows(pg)) == 3)
+
+        await pg.hover("#queue li:nth-child(3)")
+        await pg.click("#queue li:nth-child(3) button[title='Move up']")
+        rows = await queue_rows(pg)
+        check("move item up", rows[1:] == ["c.mkv", "Resolved YouTube title"] or rows[1:] == ["c.mkv", "YouTube video dQw4w9WgXcQ"], str(rows))
+
+        await pg.fill("#urlIn", "https://example.com/song.flac")
+        await pg.click("#urlQueueBtn")
+        check("audio goes to the music queue and stays visible", await queue_rows(pg) == ["song.flac"])
+        check("music tab selected", await pg.text_content("#qSeg .on") == "Music")
+
+        await pg.click("#qSeg button[data-pl='1']")
+        await pg.fill("#urlIn", "plugin://plugin.video.ardmediathek/play/?id=1")
+        await pg.click("#urlQueueBtn")
+        check("other add-on gets a readable name", (await queue_rows(pg))[-1] == "ardmediathek (add-on item)")
+
+        await pg.click("#qClear")
+        check("clear empties the queue", await queue_rows(pg) == [])
+        SHOTS.mkdir(exist_ok=True)
+        await pg.screenshot(path=str(SHOTS / "queue.png"), full_page=True)
+        check("no page errors", not errors, "; ".join(errors))
+        await pg.close()
+
+
+async def main():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        for test in (test_connect_and_controls, test_typing_does_not_use_partial_address, test_queue):
+            print(f"\n{test.__name__}")
+            await test(browser)
+        await browser.close()
+    print(f"\n{'FAILED: ' + ', '.join(failures) if failures else 'All checks passed.'}")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

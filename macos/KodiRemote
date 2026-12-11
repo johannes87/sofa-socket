@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opens the Kodi Remote window (JavaScript for Automation + WebKit).
+DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
+exec /usr/bin/osascript -l JavaScript "$DIR/main.js" "$DIR"
