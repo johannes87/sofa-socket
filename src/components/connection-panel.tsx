@@ -59,9 +59,9 @@ export function ConnectionPanel() {
     <section className={common.card}>
       <h1 className={styles.title}>Kodi Remote</h1>
       <div className={common.row}>
-        <input id="host" className={styles.host} ref={hostField} type="text" placeholder="IP address, e.g. 192.168.1.50" autoComplete="off" spellCheck={false}
+        <input id="host" className={styles.host} ref={hostField} type="text" aria-label="Kodi IP address" placeholder="IP address, e.g. 192.168.1.50" autoComplete="off" spellCheck={false}
           value={host} onChange={(e) => { setHost(e.target.value); onAddressInput(); }} onKeyDown={onKeyDown} />
-        <input id="port" className={styles.port} type="number" min="1" max="65535" title="WebSocket port (default 9090)"
+        <input id="port" className={styles.port} type="number" aria-label="Port" min="1" max="65535" title="WebSocket port (default 9090)"
           value={port} onChange={(e) => { setPort(e.target.value); onAddressInput(); }} onKeyDown={onKeyDown} />
         <button type="button" id="connectBtn" className={conn.isActive ? undefined : styles.primary}
           onClick={() => (conn.isActive ? conn.disconnect() : connect())}>

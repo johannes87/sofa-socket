@@ -19,12 +19,8 @@ SHOTS = ROOT / "tests" / "screenshots"
 AXE = ROOT / "node_modules" / "axe-core" / "axe.min.js"
 
 # axe-core rules that are known to fail and not fixed yet. They are reported but do not fail the
-# test; remove a rule from here once it passes.
-KNOWN_A11Y_VIOLATIONS = {
-    "color-contrast",     # white text on the accent blue: 2.97:1, needs 4.5:1
-    "label",              # the volume slider has no accessible name
-    "label-title-only",   # the port field is labelled only by its title
-}
+# test; remove a rule from here once it passes. Empty: every violation fails the test.
+KNOWN_A11Y_VIOLATIONS = set()
 
 failures = []
 
