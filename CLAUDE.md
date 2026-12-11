@@ -42,6 +42,10 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   component the `App` (no passing models through props). `useModel(model)` re-renders a component
   after each event of that model (via `useSyncExternalStore` on `Emitter.revision`).
   `useRemoteActions()` holds the commands behind buttons and keyboard shortcuts.
+- Accessibility: everything that works with the mouse must work with the keyboard and have an
+  accessible name. Use real `<button>`s (with `type="button"`) for actions, not clickable `div`/`li`.
+  The global shortcuts (`useKeyboardShortcuts`) leave keys to the focused element where it handles
+  them itself: text fields, arrows on sliders, Enter/Space on buttons reached with Tab.
 - `components/` (`RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`,
   `PlayLink`, `QueuePanel`, `ToastLine`): the **only** code that renders. Function components with
   hooks. Read model state while rendering; use `useEffect(() => model.on(...), [model])` for one-off
@@ -54,8 +58,8 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   - `styles/base.css`: global element styles only (`body`, `button`, `input`, `details`, `kbd`).
   - `styles/common.module.css`: shared classes (`card`, `row`, `hint`).
   - Each component has its own `xyz.module.css` next to it (CSS Modules, class names are made unique
-    by esbuild). Style through classes, not IDs; express state with ARIA attributes
-    (`aria-current`, `aria-pressed`, `aria-disabled`) and select on them in CSS.
+    by esbuild). Style through classes, not IDs; express state with ARIA attributes or native
+    states (`aria-current`, `aria-pressed`, `:disabled`) and select on them in CSS.
   - Tests must not depend on class names: use IDs, ARIA attributes, `data-testid`, titles or `data-*`.
 - One class or component per file (small helper components may share a file). Private state uses
   `#fields`. Model commands throw on errors; components show them via `toast.run(...)`. Use

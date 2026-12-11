@@ -70,6 +70,18 @@ async def test_connect_and_controls(browser):
         check("volume notification updates UI", await pg.text_content("#volVal") == "45")
         SHOTS.mkdir(exist_ok=True)
         await pg.screenshot(path=str(SHOTS / "main.png"), full_page=True)
+
+        # the progress bar is a slider: arrow keys seek and are not sent to Kodi as navigation
+        calls_before = len(kodi.calls)
+        await pg.focus("#progress")
+        await pg.keyboard.press("ArrowRight")
+        await pg.wait_for_timeout(400)
+        new_calls = kodi.calls[calls_before:]
+        check("arrow key on the progress bar seeks", "Player.Seek" in new_calls, str(new_calls))
+        check("arrow key on the progress bar does not navigate Kodi", "Input.Right" not in new_calls, str(new_calls))
+        check("progress bar reports its position",
+              await pg.get_attribute("#progress", "aria-valuetext") == "1:00 of 2:00",
+              await pg.get_attribute("#progress", "aria-valuetext"))
         check("no page errors", not errors, "; ".join(errors))
         await pg.close()
 
@@ -125,6 +137,21 @@ async def test_queue(browser):
 
         await pg.click("#queue li:nth-child(1)")
         check("click plays item", (await queue_rows(pg))[0] == "*Film A")
+
+        # keyboard: from the Clear button, Tab reaches the first row's play button (its move and remove
+        # buttons are disabled while it plays), then the second row's; Enter plays that row
+        calls_before = len(kodi.calls)
+        await pg.focus("#qClear")
+        await pg.keyboard.press("Tab")
+        await pg.keyboard.press("Tab")
+        check("Tab reaches the second row's play button",
+              await pg.evaluate("() => document.activeElement.closest('li') === document.querySelector('#queue li:nth-child(2)')"))
+        await pg.keyboard.press("Enter")
+        new_calls = kodi.calls[calls_before:]
+        check("Enter on a focused row plays it", (await queue_rows(pg))[1].startswith("*"), str(await queue_rows(pg)))
+        check("Enter on a focused button is not also sent to Kodi", "Input.Select" not in new_calls, str(new_calls))
+        await pg.click("#queue li:nth-child(1)")   # back to the state the next steps expect
+        check("click plays the first item again", (await queue_rows(pg))[0] == "*Film A")
 
         await pg.hover("#queue li:last-child")
         await pg.click("#queue li:last-child button[title=Remove]")
@@ -199,7 +226,8 @@ async def test_disconnect_and_reconnect(browser):
         await pg.wait_for_timeout(500)
         check("status says disconnected", await pg.text_content("#statusText") == "Disconnected")
         check("button offers to connect", await pg.text_content("#connectBtn") == "Connect")
-        check("controls disabled", await pg.eval_on_selector("#controls", "e => e.getAttribute('aria-disabled') === 'true'"))
+        check("controls disabled", await pg.eval_on_selector("#controls", "e => e.disabled"))
+        check("buttons in the controls cannot be used or focused", await pg.is_disabled("#ppBtn"))
         check("now playing cleared", await pg.text_content("#nowTitle") == "Nothing playing")
         check("queue cleared", await queue_rows(pg) == [])
         await pg.click("#connectBtn")

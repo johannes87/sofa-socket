@@ -66,14 +66,18 @@ function QueueList() {
           const { title, sub } = describe(it, isCurrent);
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: Kodi queue entries have no ID and the same file may be queued twice; the position is what tells them apart
-            <li key={`${i}:${it.file}`} aria-current={isCurrent ? "true" : undefined}
-              title={isCurrent ? "Playing now" : "Click to play"} onClick={() => run(() => queue.play(i))}>
-              <span className={styles.num}>{isCurrent ? "▶" : String(i + 1)}</span>
-              <div className={styles.text}>
-                <div className={styles.title} data-testid="title">{title}</div>
-                {sub && <div className={styles.sub}>{sub}</div>}
-              </div>
-              <span className={styles.duration}>{Media.fmtSeconds(it.duration || it.runtime)}</span>
+            <li key={`${i}:${it.file}`} aria-current={isCurrent ? "true" : undefined}>
+              {/* Most of the row is one button, so it works with the keyboard and screen readers too */}
+              <button type="button" className={styles.play} data-testid="play"
+                title={isCurrent ? "Playing now" : "Click to play"}
+                onClick={() => run(() => queue.play(i))}>
+                <span className={styles.num}>{isCurrent ? "▶" : String(i + 1)}</span>
+                <span className={styles.text}>
+                  <span className={styles.title} data-testid="title">{title}</span>
+                  {sub && <span className={styles.sub}>{sub}</span>}
+                </span>
+                <span className={styles.duration}>{Media.fmtSeconds(it.duration || it.runtime)}</span>
+              </button>
               {/* the playing item can't be moved or removed, and nothing can jump over it */}
               <QueueButton label="↑" tip="Move up" disabled={i === 0 || isCurrent || i - 1 === current}
                 onClick={() => run(() => queue.move(i, i - 1))} />
@@ -91,6 +95,6 @@ function QueueList() {
 
 function QueueButton({ label, tip, disabled, onClick }: { label: string; tip: string; disabled: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={styles.button} title={tip} disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick(); }}>{label}</button>
+    <button type="button" className={styles.button} title={tip} disabled={disabled} onClick={onClick}>{label}</button>
   );
 }

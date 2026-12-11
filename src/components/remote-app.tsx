@@ -28,13 +28,16 @@ export function RemoteApp() {
   return (
     <>
       <ConnectionPanel />
-      <div id="controls" role="group" aria-label="Controls" aria-disabled={!enabled} className={styles.controls}>
-        <NowPlaying />
-        <RemotePad />
-        <SendText />
-        <PlayLink />
-        <QueuePanel />
-      </div>
+      {/* A disabled fieldset disables every button and field in it */}
+      <fieldset id="controls" aria-label="Controls" disabled={!enabled} className={styles.controls}>
+        <div className={styles.stack}>
+          <NowPlaying />
+          <RemotePad />
+          <SendText />
+          <PlayLink />
+          <QueuePanel />
+        </div>
+      </fieldset>
       <ToastLine />
     </>
   );

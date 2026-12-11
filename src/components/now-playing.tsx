@@ -14,18 +14,28 @@ export function NowPlaying() {
   const now = player.nowPlaying;
   const p = player.progress;
 
+  const percentage = p ? Math.max(0, Math.min(100, p.percentage || 0)) : 0;
+
   const seek = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const percentage = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
-    toast.run(() => player.seek({ percentage }));
+    const target = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+    toast.run(() => player.seek({ percentage: target }));
+  };
+  // With the keyboard the bar works like the rewind / fast forward buttons
+  const seekKey = (e: React.KeyboardEvent) => {
+    const action = { ArrowLeft: actions.back, ArrowDown: actions.back, ArrowRight: actions.fwd, ArrowUp: actions.fwd }[e.key];
+    if (action) { e.preventDefault(); action(); }
   };
 
   return (
     <section className={common.card}>
       <div id="nowTitle" className={styles.title}>{now ? now.title : "Nothing playing"}</div>
       <div id="nowSub" className={styles.sub}>{now ? now.sub : ""}</div>
-      <div className={styles.progress} id="progress" title="Click to seek" onClick={seek}>
-        <div id="progressBar" style={{ width: p ? Math.max(0, Math.min(100, p.percentage || 0)) + "%" : "0" }}></div>
+      <div className={styles.progress} id="progress" title="Click to seek" onClick={seek} onKeyDown={seekKey}
+        role="slider" aria-label="Position" tabIndex={p ? 0 : -1} aria-disabled={!p}
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentage)}
+        aria-valuetext={p ? `${Media.fmtTime(p.time)} of ${Media.fmtTime(p.totaltime)}` : undefined}>
+        <div id="progressBar" style={{ width: p ? percentage + "%" : "0" }}></div>
       </div>
       <div className={styles.times}>
         <span id="tCur">{p ? Media.fmtTime(p.time) : "0:00"}</span>

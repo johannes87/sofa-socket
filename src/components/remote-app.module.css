@@ -1,4 +1,7 @@
+/* The fieldset only groups and disables the controls; it adds no border or spacing of its own. */
 .controls {
-  display: flex; flex-direction: column; gap: var(--gap);
-  &[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+  margin: 0; padding: 0; border: 0; min-width: 0;
+  &:disabled { opacity: .4; pointer-events: none; }
 }
+
+.stack { display: flex; flex-direction: column; gap: var(--gap); }
