@@ -94,6 +94,9 @@ async def test_queue(browser):
         pg.on("pageerror", lambda e: errors.append(str(e)))
         await connect(pg)
         check("queue shown while idle", await queue_rows(pg) == ["Film A"])
+        await pg.click("#ppBtn")
+        await pg.wait_for_timeout(300)
+        check("play/pause while idle explains why nothing happens", await pg.text_content("#toast") == "Nothing is playing")
 
         await pg.fill("#urlIn", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
         await pg.click("#urlQueueBtn")

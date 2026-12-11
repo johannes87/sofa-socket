@@ -268,22 +268,34 @@
   };
   // </media>
 
+  // ---------- Settings ----------
+  /**
+   * Remembers values such as the Kodi address. In the Mac app the app stores them
+   * (macos/main.js injects window.__kodiSaved and receives "kodiStore" messages);
+   * in a browser localStorage is used.
+   */
+  class Settings {
+    #saved;
+    #native;
+
+    constructor(win = window) {
+      this.#saved = win.__kodiSaved || {};
+      this.#native = win.webkit && win.webkit.messageHandlers && win.webkit.messageHandlers.kodiStore;
+    }
+
+    get(key, fallback) {
+      if (this.#saved[key] !== undefined && this.#saved[key] !== null) return String(this.#saved[key]);
+      try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch { return fallback; }
+    }
+
+    set(key, value) {
+      this.#saved[key] = String(value);
+      try { if (this.#native) this.#native.postMessage({ key, value: String(value) }); } catch { /* ignore */ }
+      try { localStorage.setItem(key, value); } catch { /* ignore */ }
+    }
+  }
+
   // ---------- small helpers ----------
-  // In the Mac app the app itself stores values (window.__kodiSaved + a message to the app),
-  // in a browser localStorage is used.
-  const saved = window.__kodiSaved || {};
-  const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kodiStore;
-  const store = {
-    get(k, d) {
-      if (saved[k] !== undefined && saved[k] !== null) return String(saved[k]);
-      try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; }
-    },
-    set(k, v) {
-      saved[k] = String(v);
-      try { if (native) native.postMessage({ key: k, value: String(v) }); } catch { /* ignore */ }
-      try { localStorage.setItem(k, v); } catch { /* ignore */ }
-    },
-  };
   let toastTimer = null;
   function toast(msg) {
     $("toast").textContent = msg;
@@ -415,12 +427,164 @@
     #emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
   }
 
+  // ---------- Player ----------
+  /**
+   * What Kodi is playing: active player, the item, progress and the item's place in its queue.
+   * Refreshes itself on Kodi's player notifications. No DOM access.
+   *
+   * Events:
+   *   "change"   { itemChanged, playlistChanged, positionChanged }  after refresh()
+   *   "progress"                                                    after refresh() and refreshProgress()
+   */
+  class Player extends EventTarget {
+    static ITEM_PROPERTIES = ["title", "artist", "album", "showtitle", "season", "episode", "year", "file", "channel"];
+    static PROGRESS_PROPERTIES = ["time", "totaltime", "percentage", "speed"];
+    static NOTIFICATIONS = new Set([
+      "Player.OnPlay", "Player.OnAVStart", "Player.OnAVChange", "Player.OnPause", "Player.OnResume",
+      "Player.OnSeek", "Player.OnSpeedChanged", "Player.OnStop", "Player.OnPropertyChanged",
+    ]);
+
+    playerId = null;     // null while nothing plays
+    type = null;         // "video" | "audio" | "picture"
+    nowPlaying = null;   // { title, sub, hasTitle } of the playing item
+    progress = null;     // { time, totaltime, percentage, speed }
+    playlistid = -1;     // queue the playing item belongs to (Media.VIDEO / Media.MUSIC), -1 if none
+    position = -1;       // index of the playing item in that queue
+
+    #conn;
+    #refreshing = false;
+
+    constructor(conn) {
+      super();
+      this.#conn = conn;
+      conn.addEventListener("notification", (e) => {
+        if (Player.NOTIFICATIONS.has(e.detail.method)) this.refresh();
+      });
+    }
+
+    get isPlaying() { return this.playerId !== null; }
+
+    /** Re-reads everything from Kodi. Errors are ignored; the next refresh tries again. */
+    async refresh() {
+      if (this.#refreshing) return;
+      this.#refreshing = true;
+      try {
+        const players = await this.#conn.call("Player.GetActivePlayers");
+        const p = players.find((x) => x.type === "video") || players[0];
+        if (!p) { this.#setIdle(); return; }
+        const [res, props] = await Promise.all([
+          this.#conn.call("Player.GetItem", { playerid: p.playerid, properties: Player.ITEM_PROPERTIES }),
+          this.#conn.call("Player.GetProperties", {
+            playerid: p.playerid, properties: [...Player.PROGRESS_PROPERTIES, "playlistid", "position"],
+          }),
+        ]);
+        const item = res.item || {};
+        const desc = Media.describe(item, p.type);
+        const itemChanged = !this.nowPlaying || desc.title !== this.nowPlaying.title || desc.sub !== this.nowPlaying.sub;
+        const playlistChanged = props.playlistid !== this.playlistid;
+        const positionChanged = props.position !== this.position;
+        this.playerId = p.playerid;
+        this.type = p.type;
+        this.nowPlaying = { ...desc, hasTitle: Boolean(item.title) };
+        this.progress = props;
+        this.playlistid = props.playlistid;
+        this.position = props.position;
+        this.#emit("progress");
+        this.#emit("change", { itemChanged, playlistChanged, positionChanged });
+      } catch { /* the next run tries again */ }
+      finally { this.#refreshing = false; }
+    }
+
+    /** Only time, percentage and speed: cheap enough for every second. */
+    async refreshProgress() {
+      if (!this.isPlaying) return;
+      try {
+        this.progress = await this.#conn.call("Player.GetProperties", {
+          playerid: this.playerId, properties: Player.PROGRESS_PROPERTIES,
+        });
+        this.#emit("progress");
+      } catch { this.playerId = null; }
+    }
+
+    /** Forget everything, e.g. after the connection closed. */
+    reset() { this.#setIdle(); }
+
+    playPause() { return this.#withPlayer((id) => this.#conn.call("Player.PlayPause", { playerid: id, play: "toggle" })); }
+    stop() { return this.#withPlayer((id) => this.#conn.call("Player.Stop", { playerid: id })); }
+    previous() { return this.#withPlayer((id) => this.#conn.call("Player.GoTo", { playerid: id, to: "previous" })); }
+    next() { return this.#withPlayer((id) => this.#conn.call("Player.GoTo", { playerid: id, to: "next" })); }
+    /** value: { step: "smallforward" | "smallbackward" | … } or { percentage: 0…100 } */
+    seek(value) { return this.#withPlayer((id) => this.#conn.call("Player.Seek", { playerid: id, value })); }
+
+    #setIdle() {
+      const wasActive = this.playlistid !== -1 || this.nowPlaying !== null;
+      this.playerId = null;
+      this.type = null;
+      this.nowPlaying = null;
+      this.progress = null;
+      this.playlistid = -1;
+      this.position = -1;
+      this.#emit("progress");
+      this.#emit("change", { itemChanged: wasActive, playlistChanged: wasActive, positionChanged: wasActive });
+    }
+
+    async #withPlayer(fn) {
+      if (!this.isPlaying) await this.refresh();
+      if (!this.isPlaying) throw new Error("Nothing is playing");
+      try { await fn(this.playerId); }
+      finally { setTimeout(() => this.refresh(), 300); }
+    }
+
+    #emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+  }
+
+  // ---------- Volume ----------
+  /**
+   * Kodi's volume (0…100) and mute state. Follows Application.OnVolumeChanged. No DOM access.
+   * Events: "change" whenever volume or muted changed.
+   */
+  class Volume extends EventTarget {
+    volume = null;
+    muted = null;
+    #conn;
+
+    constructor(conn) {
+      super();
+      this.#conn = conn;
+      conn.addEventListener("notification", (e) => {
+        const { method, params } = e.detail;
+        if (method === "Application.OnVolumeChanged" && params.data) this.update(params.data.volume, params.data.muted);
+      });
+    }
+
+    /** Takes values reported by Kodi; missing values keep their old state. */
+    update(volume, muted) {
+      if (typeof volume === "number") this.volume = volume;
+      if (typeof muted === "boolean") this.muted = muted;
+      this.dispatchEvent(new Event("change"));
+    }
+
+    set(volume) { return this.#conn.call("Application.SetVolume", { volume }); }
+    up() { return this.#conn.call("Application.SetVolume", { volume: "increment" }); }
+    down() { return this.#conn.call("Application.SetVolume", { volume: "decrement" }); }
+    toggleMute() { return this.#conn.call("Application.SetMute", { mute: "toggle" }); }
+  }
+
+  const settings = new Settings();
   const conn = new KodiConnection();
+  const player = new Player(conn);
+  const volume = new Volume(conn);
   const call = (method, params) => conn.call(method, params);
 
   // Call from the UI: show errors instead of swallowing them
   async function act(method, params) {
     try { return await call(method, params); }
+    catch (e) { toast(e.message); return undefined; }
+  }
+
+  // Runs a model command from the UI and shows its error, if any
+  async function ui(fn) {
+    try { return await fn(); }
     catch (e) { toast(e.message); return undefined; }
   }
 
@@ -444,8 +608,8 @@
   });
 
   async function onConnected(host, port) {
-    store.set("kodi.host", host);
-    store.set("kodi.port", port);
+    settings.set("kodi.host", host);
+    settings.set("kodi.port", port);
     setStatus("ok", `Connected to ${host}`);
     setControls(true);
     try {
@@ -455,9 +619,9 @@
       ]);
       const v = app.version || {};
       setStatus("ok", `Connected to ${app.name || "Kodi"} ${v.major ?? ""}${v.minor !== undefined ? "." + v.minor : ""} at ${host} (API ${ver.version.major}.${ver.version.minor})`);
-      showVolume(app.volume, app.muted);
+      volume.update(app.volume, app.muted);
     } catch { /* status line just stays shorter */ }
-    refreshPlayer();
+    player.refresh();
     startPolling();
   }
 
@@ -486,14 +650,6 @@
   // ---------- notifications from Kodi ----------
   function onNotification(method, params) {
     switch (method) {
-      case "Application.OnVolumeChanged":
-        if (params.data) showVolume(params.data.volume, params.data.muted);
-        break;
-      case "Player.OnPlay": case "Player.OnAVStart": case "Player.OnAVChange":
-      case "Player.OnPause": case "Player.OnResume": case "Player.OnSeek":
-      case "Player.OnSpeedChanged": case "Player.OnStop": case "Player.OnPropertyChanged":
-        refreshPlayer();
-        break;
       case "Playlist.OnAdd": case "Playlist.OnRemove": case "Playlist.OnClear":
         scheduleQueueRefresh();
         break;
@@ -504,18 +660,16 @@
   }
 
   // ---------- playback ----------
-  let playerId = null;
   let pollTimer = null;
   let tick = 0;
   const QUEUE_POLL_SECONDS = 5;
-  let refreshing = false;
 
   function startPolling() {
     stopPolling();
     pollTimer = setInterval(() => {
       tick++;
-      if (tick % 10 === 0) refreshPlayer();          // full refresh every 10 s
-      else if (playerId !== null) refreshProgress();   // otherwise just the time
+      if (tick % 10 === 0) player.refresh();             // full refresh every 10 s
+      else player.refreshProgress();                     // otherwise just the time
       // Kodi does not announce every queue change (e.g. reordering from another
       // device), so re-read the queue regularly; renderQueue skips unchanged lists.
       if (tick % QUEUE_POLL_SECONDS === 0) refreshQueue({ quiet: true });
@@ -523,47 +677,23 @@
   }
   function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
 
-  async function refreshPlayer() {
-    if (refreshing) return;
-    refreshing = true;
-    try {
-      const players = await call("Player.GetActivePlayers");
-      const p = players.find((x) => x.type === "video") || players[0];
-      if (!p) {
-        playerId = null; current = { playlistid: -1, position: -1 }; nowPlaying = null;
-        showIdle(); scheduleQueueRefresh(); return;
-      }
-      playerId = p.playerid;
-      const [item, props] = await Promise.all([
-        call("Player.GetItem", { playerid: p.playerid, properties: ["title", "artist", "album", "showtitle", "season", "episode", "year", "file", "channel"] }),
-        call("Player.GetProperties", { playerid: p.playerid, properties: ["time", "totaltime", "percentage", "speed", "playlistid", "position"] }),
-      ]);
-      showItem(item.item || {}, p.type);
-      const desc = Media.describe(item.item || {}, p.type);
-      const nowChanged = !nowPlaying || desc.title !== nowPlaying.title || desc.sub !== nowPlaying.sub;
-      nowPlaying = { ...desc, hasTitle: Boolean((item.item || {}).title) };
-      showProgress(props);
-      const playlistChanged = props.playlistid !== current.playlistid;
-      const changed = playlistChanged || props.position !== current.position;
-      current = { playlistid: props.playlistid, position: props.position };
-      // when playback switches to another queue, show that queue (manual tab choice is kept otherwise)
-      if (playlistChanged && (props.playlistid === 0 || props.playlistid === 1) && props.playlistid !== shownPlaylist) {
-        setShownPlaylist(props.playlistid);
-      } else if (changed) {
-        scheduleQueueRefresh();
-      } else if (nowChanged) {
-        renderQueue(queueItems); // e.g. an add-on just resolved the real title
-      }
-    } catch { /* the next run tries again */ }
-    finally { refreshing = false; }
-  }
-
-  async function refreshProgress() {
-    try {
-      const props = await call("Player.GetProperties", { playerid: playerId, properties: ["time", "totaltime", "percentage", "speed"] });
-      showProgress(props);
-    } catch { playerId = null; }
-  }
+  player.addEventListener("progress", () => {
+    if (player.progress) showProgress(player.progress);
+  });
+  player.addEventListener("change", (e) => {
+    const { itemChanged, playlistChanged, positionChanged } = e.detail;
+    if (!player.isPlaying) { showIdle(); scheduleQueueRefresh(); return; }
+    showItem(player.nowPlaying);
+    // when playback switches to another queue, show that queue (manual tab choice is kept otherwise)
+    const pl = player.playlistid;
+    if (playlistChanged && (pl === Media.MUSIC || pl === Media.VIDEO) && pl !== shownPlaylist) {
+      setShownPlaylist(pl);
+    } else if (playlistChanged || positionChanged) {
+      scheduleQueueRefresh();
+    } else if (itemChanged) {
+      renderQueue(queueItems); // e.g. an add-on just resolved the real title
+    }
+  });
 
   function showIdle() {
     $("nowTitle").textContent = "Nothing playing";
@@ -574,8 +704,7 @@
     $("ppBtn").textContent = "⏯";
   }
 
-  function showItem(it, type) {
-    const { title, sub } = Media.describe(it, type);
+  function showItem({ title, sub }) {
     $("nowTitle").textContent = title;
     $("nowSub").textContent = sub;
   }
@@ -589,35 +718,29 @@
 
   // ---------- volume ----------
   let volDragging = false;
-  function showVolume(volume, muted) {
-    if (typeof volume === "number" && !volDragging) $("vol").value = volume;
-    if (typeof volume === "number") $("volVal").textContent = Math.round(volume);
+  function showVolume(level, muted) {
+    if (typeof level === "number" && !volDragging) $("vol").value = level;
+    if (typeof level === "number") $("volVal").textContent = Math.round(level);
     if (typeof muted === "boolean") $("muteBtn").textContent = muted ? "🔇" : "🔊";
   }
+  volume.addEventListener("change", () => showVolume(volume.volume, volume.muted));
   $("vol").addEventListener("input", () => { volDragging = true; $("volVal").textContent = $("vol").value; });
   $("vol").addEventListener("change", async () => {
-    await act("Application.SetVolume", { volume: Number($("vol").value) });
+    await ui(() => volume.set(Number($("vol").value)));
     volDragging = false;
   });
 
   // ---------- actions ----------
-  async function playerAct(fn) {
-    if (playerId === null) await refreshPlayer();
-    if (playerId === null) { toast("Nothing is playing"); return; }
-    await fn(playerId);
-    setTimeout(refreshPlayer, 300);
-  }
-
   const actions = {
-    playpause: () => playerAct((id) => act("Player.PlayPause", { playerid: id, play: "toggle" })),
-    stop:      () => playerAct((id) => act("Player.Stop", { playerid: id })),
-    prev:      () => playerAct((id) => act("Player.GoTo", { playerid: id, to: "previous" })),
-    next:      () => playerAct((id) => act("Player.GoTo", { playerid: id, to: "next" })),
-    back:      () => playerAct((id) => act("Player.Seek", { playerid: id, value: { step: "smallbackward" } })),
-    fwd:       () => playerAct((id) => act("Player.Seek", { playerid: id, value: { step: "smallforward" } })),
-    mute:      () => act("Application.SetMute", { mute: "toggle" }),
-    volup:     () => act("Application.SetVolume", { volume: "increment" }),
-    voldown:   () => act("Application.SetVolume", { volume: "decrement" }),
+    playpause: () => ui(() => player.playPause()),
+    stop:      () => ui(() => player.stop()),
+    prev:      () => ui(() => player.previous()),
+    next:      () => ui(() => player.next()),
+    back:      () => ui(() => player.seek({ step: "smallbackward" })),
+    fwd:       () => ui(() => player.seek({ step: "smallforward" })),
+    mute:      () => ui(() => volume.toggleMute()),
+    volup:     () => ui(() => volume.up()),
+    voldown:   () => ui(() => volume.down()),
     fullscreen:() => act("GUI.SetFullscreen", { fullscreen: "toggle" }),
   };
   const input = (name) => act("Input." + name);
@@ -628,7 +751,7 @@
   $("progress").addEventListener("click", (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     const pct = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
-    playerAct((id) => act("Player.Seek", { playerid: id, value: { percentage: pct } }));
+    ui(() => player.seek({ percentage: pct }));
   });
 
   // Send text
@@ -649,19 +772,19 @@
     if (!url) { $("urlIn").focus(); return; }
     const file = Media.toKodiFile(url);
     const pl = Media.playlistFor(file);
-    const playingHere = playerId !== null && current.playlistid === pl && current.position >= 0;
+    const playingHere = player.isPlaying && player.playlistid === pl && player.position >= 0;
     try {
       if (mode === "queue") {
         await call("Playlist.Add", { playlistid: pl, item: { file } });
-        if (playerId === null) {
+        if (!player.isPlaying) {
           // nothing playing: start with the newly added item
           const { limits } = await call("Playlist.GetItems", { playlistid: pl });
           await call("Player.Open", { item: { playlistid: pl, position: Math.max(0, limits.total - 1) } });
         }
       } else if (playingHere) {
-        await call("Playlist.Insert", { playlistid: pl, position: current.position + 1, item: { file } });
-        if (mode === "now") await call("Player.GoTo", { playerid: playerId, to: "next" });
-      } else if (mode === "next" && playerId !== null) {
+        await call("Playlist.Insert", { playlistid: pl, position: player.position + 1, item: { file } });
+        if (mode === "now") await call("Player.GoTo", { playerid: player.playerId, to: "next" });
+      } else if (mode === "next" && player.isPlaying) {
         // something else is playing (other queue or single file): put it first in its queue
         await call("Playlist.Insert", { playlistid: pl, position: 0, item: { file } });
       } else {
@@ -670,7 +793,7 @@
       }
       $("urlIn").value = "";
       setShownPlaylist(pl);
-      setTimeout(refreshPlayer, 600);
+      setTimeout(() => player.refresh(), 600);
     } catch (e) { toast(e.message); }
   }
   $("urlPlayBtn").addEventListener("click", () => addUrl("now"));
@@ -683,11 +806,9 @@
   });
 
   // ---------- queue ----------
-  let current = { playlistid: -1, position: -1 };
   let shownPlaylist = 1;
   let queueTimer = null;
   let queueItems = [];
-  let nowPlaying = null; // { title, sub, hasTitle } of the item Kodi is playing
 
   function setShownPlaylist(pl) {
     shownPlaylist = pl;
@@ -716,20 +837,20 @@
 
   function renderQueue(items) {
     queueItems = items;
-    const curPosForKey = current.playlistid === shownPlaylist ? current.position : -1;
+    const curPosForKey = player.playlistid === shownPlaylist ? player.position : -1;
     // Only rebuild the list when something visible changed. This keeps hover
     // buttons and scroll position stable during the regular background refresh.
-    const key = JSON.stringify([shownPlaylist, curPosForKey, nowPlaying, items]);
+    const key = JSON.stringify([shownPlaylist, curPosForKey, player.nowPlaying, items]);
     if (key === lastQueueRender) return;
     lastQueueRender = key;
     const ul = $("queue");
     ul.textContent = "";
     $("qEmpty").style.display = items.length ? "none" : "";
-    const curPos = current.playlistid === shownPlaylist ? current.position : -1;
+    const curPos = player.playlistid === shownPlaylist ? player.position : -1;
     items.forEach((it, i) => {
       let { title, sub } = Media.describe(it, shownPlaylist === 0 ? "audio" : "video");
       // Kodi often only knows the real title once an item plays; use it for the current entry
-      if (i === curPos && !it.title && nowPlaying && nowPlaying.hasTitle) ({ title, sub } = nowPlaying);
+      if (i === curPos && !it.title && player.nowPlaying && player.nowPlaying.hasTitle) ({ title, sub } = player.nowPlaying);
       const li = document.createElement("li");
       if (i === curPos) li.classList.add("current");
       li.title = i === curPos ? "Playing now" : "Click to play";
@@ -765,12 +886,12 @@
   }
 
   async function playItem(i) {
-    if (playerId !== null && current.playlistid === shownPlaylist) {
-      await act("Player.GoTo", { playerid: playerId, to: i });
+    if (player.isPlaying && player.playlistid === shownPlaylist) {
+      await act("Player.GoTo", { playerid: player.playerId, to: i });
     } else {
       await act("Player.Open", { item: { playlistid: shownPlaylist, position: i } });
     }
-    setTimeout(refreshPlayer, 500);
+    setTimeout(() => player.refresh(), 500);
   }
   async function moveItem(a, b) {
     await act("Playlist.Swap", { playlistid: shownPlaylist, position1: a, position2: b });
@@ -783,11 +904,11 @@
 
   document.querySelectorAll("#qSeg button").forEach((b) =>
     b.addEventListener("click", () => setShownPlaylist(Number(b.dataset.pl))));
-  $("qRefresh").addEventListener("click", () => { lastQueueRender = ""; refreshPlayer(); refreshQueue(); });
+  $("qRefresh").addEventListener("click", () => { lastQueueRender = ""; player.refresh(); refreshQueue(); });
 
   // Coming back to the window: catch up at once instead of waiting for the next poll
   function catchUp() {
-    if (conn.isOpen) { refreshPlayer(); refreshQueue({ quiet: true }); }
+    if (conn.isOpen) { player.refresh(); refreshQueue({ quiet: true }); }
   }
   window.addEventListener("focus", catchUp);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) catchUp(); });
@@ -830,8 +951,8 @@
   });
 
   // Start
-  $("host").value = store.get("kodi.host", "");
-  $("port").value = store.get("kodi.port", "9090");
+  $("host").value = settings.get("kodi.host", "");
+  $("port").value = settings.get("kodi.port", "9090");
   if ($("host").value) connect();
 })();
 </script>
