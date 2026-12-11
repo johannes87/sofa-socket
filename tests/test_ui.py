@@ -175,11 +175,36 @@ async def test_queue_background_refresh(browser):
         await pg.close()
 
 
+async def test_disconnect_and_reconnect(browser):
+    kodi = MockKodi()
+    kodi.playlists[1].append(MockKodi.make_item("/m/Pilot.mkv", "Pilot"))
+    kodi.active = (1, 0)
+    async with kodi.serve():
+        pg = await browser.new_page(viewport={"width": 460, "height": 1300})
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        await connect(pg)
+        check("playing before disconnect", await pg.text_content("#nowTitle") == "Pilot")
+        await pg.click("#connectBtn")
+        await pg.wait_for_timeout(500)
+        check("status says disconnected", await pg.text_content("#statusText") == "Disconnected")
+        check("button offers to connect", await pg.text_content("#connectBtn") == "Connect")
+        check("controls disabled", await pg.eval_on_selector("#controls", "e => e.classList.contains('disabled')"))
+        check("now playing cleared", await pg.text_content("#nowTitle") == "Nothing playing")
+        check("queue cleared", await queue_rows(pg) == [])
+        await pg.click("#connectBtn")
+        await pg.wait_for_timeout(800)
+        check("reconnect shows playing item again", await pg.text_content("#nowTitle") == "Pilot")
+        check("reconnect shows the queue again", await queue_rows(pg) == ["*Pilot"])
+        check("no page errors", not errors, "; ".join(errors))
+        await pg.close()
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         for test in (test_connect_and_controls, test_typing_does_not_use_partial_address, test_queue,
-                     test_queue_background_refresh):
+                     test_queue_background_refresh, test_disconnect_and_reconnect):
             print(f"\n{test.__name__}")
             await test(browser)
         await browser.close()

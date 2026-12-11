@@ -26,6 +26,18 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 | `tests/test_media.mjs` | Unit tests for the pure helpers (`Media`), run with Node. |
 | `tests/test_ui.py` | UI tests that run the page in headless Chromium against the simulated Kodi. |
 
+## Code structure (`src/Kodi-Remote.html`)
+
+The script is one file, split into layers. Only the views touch the DOM.
+
+| Layer | Classes | Job |
+|---|---|---|
+| Helpers | `Media` | Pure functions: titles, time formats, YouTube links, audio vs. video. Unit-tested in Node. |
+| Connection | `KodiConnection` | WebSocket, retries, timeouts, JSON-RPC. Events: `status`, `notification`. |
+| Models | `Settings`, `Player`, `Volume`, `Queue`, `Remote` | State and Kodi commands. They update themselves from Kodi's notifications and report `change` events. |
+| Views | `Toast`, `ConnectionView`, `NowPlayingView`, `VolumeView`, `RemoteView`, `LinkView`, `QueueView` | Render their model and turn clicks and keys into model calls. |
+| App | `App` | Creates everything, connects it, and runs the refresh timer. |
+
 ## Build and install
 
 ```sh
