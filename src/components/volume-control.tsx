@@ -44,10 +44,10 @@ export function VolumeControl() {
 
   return (
     <div className={styles.vol}>
-      <button data-act="mute" id="muteBtn" title="Mute (M)" onClick={actions.mute}>{volume.muted === true ? "🔇" : "🔊"}</button>
-      <button data-act="voldown" title="Volume down (−)" onClick={actions.voldown}>−</button>
+      <button type="button" data-act="mute" id="muteBtn" title="Mute (M)" onClick={actions.mute}>{volume.muted === true ? "🔇" : "🔊"}</button>
+      <button type="button" data-act="voldown" title="Volume down (−)" onClick={actions.voldown}>−</button>
       <input type="range" id="vol" ref={slider} min="0" max="100" defaultValue="0" />
-      <button data-act="volup" title="Volume up (+)" onClick={actions.volup}>+</button>
+      <button type="button" data-act="volup" title="Volume up (+)" onClick={actions.volup}>+</button>
       <span id="volVal" className={styles.value}>{shown}</span>
     </div>
   );

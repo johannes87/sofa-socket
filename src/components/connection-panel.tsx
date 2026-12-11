@@ -63,7 +63,7 @@ export function ConnectionPanel() {
           value={host} onChange={(e) => { setHost(e.target.value); onAddressInput(); }} onKeyDown={onKeyDown} />
         <input id="port" className={styles.port} type="number" min="1" max="65535" title="WebSocket port (default 9090)"
           value={port} onChange={(e) => { setPort(e.target.value); onAddressInput(); }} onKeyDown={onKeyDown} />
-        <button id="connectBtn" className={conn.isActive ? undefined : styles.primary}
+        <button type="button" id="connectBtn" className={conn.isActive ? undefined : styles.primary}
           onClick={() => (conn.isActive ? conn.disconnect() : connect())}>
           {conn.isActive ? "Disconnect" : "Connect"}
         </button>

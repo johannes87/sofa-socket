@@ -13,7 +13,6 @@
       // Known findings that are not fixed yet. They show as warnings until then;
       // remove each line once its rule passes, so it is an error again.
       "a11y": {
-        "useButtonType": "warn",
         "useKeyWithClickEvents": "warn",
         "noStaticElementInteractions": "warn",
         "useSemanticElements": "warn"

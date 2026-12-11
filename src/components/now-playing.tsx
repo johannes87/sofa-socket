@@ -32,14 +32,14 @@ export function NowPlaying() {
         <span id="tTot">{p ? Media.fmtTime(p.totaltime) : "0:00"}</span>
       </div>
       <div className={styles.transport}>
-        <button data-act="prev" title="Previous" onClick={actions.prev}>⏮</button>
-        <button data-act="back" title="Rewind" onClick={actions.back}>⏪</button>
-        <button data-act="playpause" title="Play/Pause (Space)" id="ppBtn" onClick={actions.playpause}>
+        <button type="button" data-act="prev" title="Previous" onClick={actions.prev}>⏮</button>
+        <button type="button" data-act="back" title="Rewind" onClick={actions.back}>⏪</button>
+        <button type="button" data-act="playpause" title="Play/Pause (Space)" id="ppBtn" onClick={actions.playpause}>
           {p ? (p.speed === 0 ? "▶" : "⏸") : "⏯"}
         </button>
-        <button data-act="stop" title="Stop (X)" onClick={actions.stop}>⏹</button>
-        <button data-act="fwd" title="Fast forward" onClick={actions.fwd}>⏩</button>
-        <button data-act="next" title="Next" onClick={actions.next}>⏭</button>
+        <button type="button" data-act="stop" title="Stop (X)" onClick={actions.stop}>⏹</button>
+        <button type="button" data-act="fwd" title="Fast forward" onClick={actions.fwd}>⏩</button>
+        <button type="button" data-act="next" title="Next" onClick={actions.next}>⏭</button>
       </div>
       <VolumeControl />
     </section>

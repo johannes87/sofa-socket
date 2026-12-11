@@ -20,7 +20,7 @@ export function SendText() {
         <div className={common.row}>
           <input id="textIn" type="text" placeholder="When an on-screen keyboard is open in Kodi" autoComplete="off"
             value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
-          <button id="textBtn" onClick={send}>Send</button>
+          <button type="button" id="textBtn" onClick={send}>Send</button>
         </div>
       </details>
     </section>

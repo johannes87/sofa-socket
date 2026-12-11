@@ -13,7 +13,7 @@ export function QueuePanel() {
   const { queue, player, toast } = useModels();
   useModel(queue);
   const tab = (playlistid: number, label: string) => (
-    <button data-pl={playlistid} aria-pressed={queue.shown === playlistid}
+    <button type="button" data-pl={playlistid} aria-pressed={queue.shown === playlistid}
       onClick={() => queue.show(playlistid)}>{label}</button>
   );
 
@@ -25,9 +25,9 @@ export function QueuePanel() {
           {tab(Media.VIDEO, "Video")}
           {tab(Media.MUSIC, "Music")}
         </div>
-        <button id="qRefresh" className={styles.small} title="Refresh queue"
+        <button type="button" id="qRefresh" className={styles.small} title="Refresh queue"
           onClick={() => { player.refresh(); queue.refresh({ force: true }); }}>↻</button>
-        <button id="qClear" className={styles.small} title="Remove all items from this queue"
+        <button type="button" id="qClear" className={styles.small} title="Remove all items from this queue"
           onClick={() => toast.run(() => queue.clear())}>Clear</button>
       </div>
       <QueueList />
@@ -91,6 +91,6 @@ function QueueList() {
 
 function QueueButton({ label, tip, disabled, onClick }: { label: string; tip: string; disabled: boolean; onClick: () => void }) {
   return (
-    <button className={styles.button} title={tip} disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick(); }}>{label}</button>
+    <button type="button" className={styles.button} title={tip} disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick(); }}>{label}</button>
   );
 }
