@@ -7,6 +7,7 @@ import { PlayLink } from "./play-link.tsx";
 import { QueuePanel } from "./queue-panel.tsx";
 import { RemotePad } from "./remote-pad.tsx";
 import { SendText } from "./send-text.tsx";
+import styles from "./remote-app.module.css";
 import { ToastLine } from "./toast-line.tsx";
 
 /** The whole remote. The controls are disabled while not connected. */
@@ -27,8 +28,7 @@ export function RemoteApp() {
   return (
     <>
       <ConnectionPanel />
-      <div id="controls" className={enabled ? "controls" : "controls disabled"}
-        style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div id="controls" role="group" aria-label="Controls" aria-disabled={!enabled} className={styles.controls}>
         <NowPlaying />
         <RemotePad />
         <SendText />

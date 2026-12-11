@@ -16,9 +16,10 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 
 | Path | What it is |
 |---|---|
-| `src/Kodi-Remote.html` | The page shell and its styles; React renders into `<main id="root">`. |
+| `src/Kodi-Remote.html` | The page shell; React renders into `<main id="root">`. |
+| `src/styles/`, `src/components/*.module.css` | Styles: design tokens, global element styles, and one CSS Module per component. |
 | `src/*.ts`, `src/models/`, `src/react/`, `src/components/` | The remote's code in TypeScript and React (UI and JSON-RPC client). `src/main.tsx` is the entry point. |
-| `dist/` | Build output (git-ignored): `Kodi-Remote.html` and the bundled `kodi-remote.js`. Works opened directly in a browser. |
+| `dist/` | Build output (git-ignored): `Kodi-Remote.html`, the bundled `kodi-remote.js` and `kodi-remote.css`. Works opened directly in a browser. |
 | `macos/main.js` | JXA script that opens a native window with WebKit, builds the menu and stores settings. |
 | `macos/KodiRemote` | The bundle's executable: starts `main.js` with `osascript`. |
 | `macos/Info.plist` | Bundle metadata (name, identifier, icon, local network usage text). |
@@ -47,6 +48,7 @@ Models know nothing about React; components get them through a React context.
 | React bridge | `react/*` | `ModelsProvider`/`useModels()` (context with the `App`), `useModel()` (re-render on model events), shared button and keyboard actions. |
 | Components | `components/*.tsx` | `RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`, `PlayLink`, `QueuePanel`, `ToastLine`: render the models and turn clicks and keys into model calls. |
 | Entry | `main.tsx` | Creates the `App` and renders `RemoteApp`. |
+| Styles | `styles/*.css`, `components/*.module.css` | `tokens.css` (CSS variables), `base.css` (element styles), CSS Modules per component. esbuild bundles them into `dist/kodi-remote.css`. |
 
 ## Setup
 

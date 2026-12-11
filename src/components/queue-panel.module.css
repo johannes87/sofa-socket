@@ -1,0 +1,40 @@
+.head {
+  display: flex; align-items: center; gap: 8px;
+  h2 { font-size: 15px; margin: 0; font-weight: 600; flex: 1; }
+  .small { padding: 5px 10px; font-size: 13px; }
+}
+
+/* Video / Music tabs */
+.seg {
+  display: inline-flex; background: var(--panel2); border: 1px solid var(--line);
+  border-radius: var(--radius-field); overflow: hidden;
+  button {
+    border: 0; border-radius: 0; padding: 5px 10px; font-size: 13px; background: transparent; color: var(--muted);
+    &[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  }
+}
+
+.list {
+  list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto;
+  li {
+    display: flex; align-items: center; gap: 8px; padding: 7px 6px; border-radius: var(--radius-row); cursor: pointer;
+    &:hover { background: var(--panel2); }
+    &[aria-current="true"] { background: var(--accent-soft); }
+    &[aria-current="true"] .num { color: var(--accent); }
+    &:hover .button { opacity: 1; }
+  }
+}
+
+.num { width: 22px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.text { flex: 1; min-width: 0; }
+.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duration { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+
+/* Move up / down / remove: visible while hovering the row */
+.button {
+  padding: 2px 7px; font-size: 12px; flex: none; opacity: 0;
+  &:disabled { visibility: hidden; }
+}
+
+.empty { color: var(--muted); font-size: 13px; padding: 8px 2px 0; }

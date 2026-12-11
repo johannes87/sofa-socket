@@ -1,0 +1,44 @@
+/* Global element styles. Everything specific to a component lives in its .module.css file. */
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+
+body {
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  display: flex; justify-content: center; padding: 20px 14px 40px;
+  -webkit-user-select: none; user-select: none;
+}
+
+/* <main id="root">, the container React renders into */
+main { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--gap); }
+
+input[type=text], input[type=number] {
+  background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+  border-radius: var(--radius-field); padding: 8px 10px; font: inherit; min-width: 0;
+  -webkit-user-select: text; user-select: text;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+button {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--radius-button); padding: 8px 12px; font: inherit; cursor: pointer;
+  transition: background .12s, transform .05s;
+
+  &:hover { background: var(--hover); }
+  &:active { transform: scale(.96); }
+}
+
+details {
+  summary {
+    cursor: pointer; font-weight: 600; list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &::before { content: "▸ "; color: var(--muted); }
+  }
+  &[open] summary::before { content: "▾ "; }
+  input[type=text] { flex: 1; }
+}
+
+kbd {
+  background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-small);
+  padding: 0 4px; font: 11px ui-monospace, Menlo, monospace;
+}

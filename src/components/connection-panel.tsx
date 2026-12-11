@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useModels } from "../react/models-context.tsx";
 import { useModel } from "../react/use-model.ts";
+import common from "../styles/common.module.css";
+import styles from "./connection-panel.module.css";
 
 /** Colour of the status dot */
 type StatusColour = "" | "ok" | "warn" | "err";
@@ -54,20 +56,20 @@ export function ConnectionPanel() {
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === "Enter") connect(); };
 
   return (
-    <section className="card">
-      <h1>Kodi Remote</h1>
-      <div className="row">
-        <input id="host" ref={hostField} type="text" placeholder="IP address, e.g. 192.168.1.50" autoComplete="off" spellCheck={false}
+    <section className={common.card}>
+      <h1 className={styles.title}>Kodi Remote</h1>
+      <div className={common.row}>
+        <input id="host" className={styles.host} ref={hostField} type="text" placeholder="IP address, e.g. 192.168.1.50" autoComplete="off" spellCheck={false}
           value={host} onChange={(e) => { setHost(e.target.value); onAddressInput(); }} onKeyDown={onKeyDown} />
-        <input id="port" type="number" min="1" max="65535" title="WebSocket port (default 9090)"
+        <input id="port" className={styles.port} type="number" min="1" max="65535" title="WebSocket port (default 9090)"
           value={port} onChange={(e) => { setPort(e.target.value); onAddressInput(); }} onKeyDown={onKeyDown} />
-        <button id="connectBtn" className={conn.isActive ? undefined : "primary"}
+        <button id="connectBtn" className={conn.isActive ? undefined : styles.primary}
           onClick={() => (conn.isActive ? conn.disconnect() : connect())}>
           {conn.isActive ? "Disconnect" : "Connect"}
         </button>
       </div>
-      <div className="status">
-        <span id="dot" className={status.colour ? `dot ${status.colour}` : "dot"}></span>
+      <div className={styles.status}>
+        <span id="dot" className={status.colour ? `${styles.dot} ${styles[status.colour]}` : styles.dot}></span>
         <span id="statusText">{status.text}</span>
       </div>
     </section>

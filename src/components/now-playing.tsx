@@ -2,6 +2,8 @@ import { Media } from "../media.ts";
 import { useModels } from "../react/models-context.tsx";
 import { useModel } from "../react/use-model.ts";
 import { useRemoteActions } from "../react/use-remote-actions.ts";
+import common from "../styles/common.module.css";
+import styles from "./now-playing.module.css";
 import { VolumeControl } from "./volume-control.tsx";
 
 /** Title, subtitle, progress bar (click to seek), transport buttons and volume. */
@@ -19,17 +21,17 @@ export function NowPlaying() {
   };
 
   return (
-    <section className="card">
-      <div id="nowTitle">{now ? now.title : "Nothing playing"}</div>
-      <div id="nowSub">{now ? now.sub : ""}</div>
-      <div className="progress" id="progress" title="Click to seek" onClick={seek}>
+    <section className={common.card}>
+      <div id="nowTitle" className={styles.title}>{now ? now.title : "Nothing playing"}</div>
+      <div id="nowSub" className={styles.sub}>{now ? now.sub : ""}</div>
+      <div className={styles.progress} id="progress" title="Click to seek" onClick={seek}>
         <div id="progressBar" style={{ width: p ? Math.max(0, Math.min(100, p.percentage || 0)) + "%" : "0" }}></div>
       </div>
-      <div className="times">
+      <div className={styles.times}>
         <span id="tCur">{p ? Media.fmtTime(p.time) : "0:00"}</span>
         <span id="tTot">{p ? Media.fmtTime(p.totaltime) : "0:00"}</span>
       </div>
-      <div className="transport">
+      <div className={styles.transport}>
         <button data-act="prev" title="Previous" onClick={actions.prev}>⏮</button>
         <button data-act="back" title="Rewind" onClick={actions.back}>⏪</button>
         <button data-act="playpause" title="Play/Pause (Space)" id="ppBtn" onClick={actions.playpause}>

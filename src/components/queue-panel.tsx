@@ -4,27 +4,29 @@ import { type Description, Media } from "../media.ts";
 import type { NowPlaying } from "../models/player.ts";
 import { useModels } from "../react/models-context.tsx";
 import { useModel } from "../react/use-model.ts";
+import common from "../styles/common.module.css";
+import styles from "./queue-panel.module.css";
 
 /** The queue card: Video/Music tabs, list with play/move/remove, refresh and clear. */
 export function QueuePanel() {
   const { queue, player, toast } = useModels();
   useModel(queue);
   const tab = (playlistid: number, label: string) => (
-    <button data-pl={playlistid} className={queue.shown === playlistid ? "on" : undefined}
+    <button data-pl={playlistid} aria-pressed={queue.shown === playlistid}
       onClick={() => queue.show(playlistid)}>{label}</button>
   );
 
   return (
-    <section className="card">
-      <div className="qhead">
+    <section className={common.card}>
+      <div className={styles.head}>
         <h2>Queue</h2>
-        <div className="seg" id="qSeg">
+        <div className={styles.seg} id="qSeg">
           {tab(Media.VIDEO, "Video")}
           {tab(Media.MUSIC, "Music")}
         </div>
-        <button id="qRefresh" className="small" title="Refresh queue"
+        <button id="qRefresh" className={styles.small} title="Refresh queue"
           onClick={() => { player.refresh(); queue.refresh({ force: true }); }}>↻</button>
-        <button id="qClear" className="small" title="Remove all items from this queue"
+        <button id="qClear" className={styles.small} title="Remove all items from this queue"
           onClick={() => toast.run(() => queue.clear())}>Clear</button>
       </div>
       <QueueList />
@@ -55,19 +57,19 @@ function QueueList() {
 
   return (
     <>
-      <ul id="queue">
+      <ul id="queue" className={styles.list}>
         {items.map((it, i) => {
           const isCurrent = i === current;
           const { title, sub } = describe(it, isCurrent);
           return (
-            <li key={`${i}:${it.file}`} className={isCurrent ? "current" : undefined}
+            <li key={`${i}:${it.file}`} aria-current={isCurrent ? "true" : undefined}
               title={isCurrent ? "Playing now" : "Click to play"} onClick={() => run(() => queue.play(i))}>
-              <span className="qnum">{isCurrent ? "▶" : String(i + 1)}</span>
-              <div className="qtext">
-                <div className="qtitle">{title}</div>
-                {sub && <div className="qsub">{sub}</div>}
+              <span className={styles.num}>{isCurrent ? "▶" : String(i + 1)}</span>
+              <div className={styles.text}>
+                <div className={styles.title} data-testid="title">{title}</div>
+                {sub && <div className={styles.sub}>{sub}</div>}
               </div>
-              <span className="qdur">{Media.fmtSeconds(it.duration || it.runtime)}</span>
+              <span className={styles.duration}>{Media.fmtSeconds(it.duration || it.runtime)}</span>
               {/* the playing item can't be moved or removed, and nothing can jump over it */}
               <QueueButton label="↑" tip="Move up" disabled={i === 0 || isCurrent || i - 1 === current}
                 onClick={() => run(() => queue.move(i, i - 1))} />
@@ -78,13 +80,13 @@ function QueueList() {
           );
         })}
       </ul>
-      <div className="qempty" id="qEmpty" style={{ display: items.length ? "none" : undefined }}>The queue is empty.</div>
+      <div className={styles.empty} id="qEmpty" style={{ display: items.length ? "none" : undefined }}>The queue is empty.</div>
     </>
   );
 }
 
 function QueueButton({ label, tip, disabled, onClick }: { label: string; tip: string; disabled: boolean; onClick: () => void }) {
   return (
-    <button className="qbtn" title={tip} disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick(); }}>{label}</button>
+    <button className={styles.button} title={tip} disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick(); }}>{label}</button>
   );
 }

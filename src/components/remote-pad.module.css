@@ -1,0 +1,14 @@
+.pad {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; margin: 4px auto 0;
+  button { height: 58px; font-size: 20px; }
+  .ok {
+    background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 16px;
+    &:hover { background: var(--accent-hover); }
+  }
+}
+
+.extra {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px;
+  &.two { grid-template-columns: repeat(2, 1fr); }
+  button { font-size: 13px; padding: 8px 0; }
+}

@@ -13,7 +13,8 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   control or web interface (port 8080).
 - The code is TypeScript and React (TSX) in `src/` (ES modules, imports name the `.ts`/`.tsx` file).
   esbuild bundles `src/main.tsx`, React included, into **one classic script** `dist/kodi-remote.js`
-  (`--format=iife`), which `Kodi-Remote.html` loads with `<script src="kodi-remote.js"></script>`.
+  (`--format=iife`) plus `dist/kodi-remote.css`, which `Kodi-Remote.html` loads with
+  `<script src="kodi-remote.js"></script>` and `<link rel="stylesheet" href="kodi-remote.css">`.
   The built page must keep working when opened directly as a local file (`file://`) and inside the
   app. So: keep the IIFE format, never `type="module"` in the HTML (blocked for `file://`), no CDN.
   The only runtime dependencies are `react` and `react-dom`. All packages are pinned to exact
@@ -47,6 +48,15 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   reactions to events. Keep the element IDs, `data-act`/`data-input` attributes and titles:
   `tests/test_ui.py` relies on them.
 - `main.tsx` creates the `App` and renders `RemoteApp` into `<main id="root">`.
+- Styles: plain CSS with native nesting, no preprocessor and no CSS-in-JS.
+  - `styles/tokens.css`: colours, radii and spacing as CSS variables. Use them instead of literal
+    values; add a token when a new value is needed in more than one place.
+  - `styles/base.css`: global element styles only (`body`, `button`, `input`, `details`, `kbd`).
+  - `styles/common.module.css`: shared classes (`card`, `row`, `hint`).
+  - Each component has its own `xyz.module.css` next to it (CSS Modules, class names are made unique
+    by esbuild). Style through classes, not IDs; express state with ARIA attributes
+    (`aria-current`, `aria-pressed`, `aria-disabled`) and select on them in CSS.
+  - Tests must not depend on class names: use IDs, ARIA attributes, `data-testid`, titles or `data-*`.
 - One class or component per file (small helper components may share a file). Private state uses
   `#fields`. Model commands throw on errors; components show them via `toast.run(...)`. Use
   `import type` for imports that are only types.

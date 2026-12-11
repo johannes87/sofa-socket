@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useModels } from "../react/models-context.tsx";
 import { useModel } from "../react/use-model.ts";
 import { useRemoteActions } from "../react/use-remote-actions.ts";
+import styles from "./volume-control.module.css";
 
 /**
  * Volume slider, number and mute symbol. The slider is not controlled by React: while the user
@@ -38,12 +39,12 @@ export function VolumeControl() {
   }, [volume, toast]);
 
   return (
-    <div className="vol">
+    <div className={styles.vol}>
       <button data-act="mute" id="muteBtn" title="Mute (M)" onClick={actions.mute}>{volume.muted === true ? "🔇" : "🔊"}</button>
       <button data-act="voldown" title="Volume down (−)" onClick={actions.voldown}>−</button>
       <input type="range" id="vol" ref={slider} min="0" max="100" defaultValue="0" />
       <button data-act="volup" title="Volume up (+)" onClick={actions.volup}>+</button>
-      <span id="volVal">{shown}</span>
+      <span id="volVal" className={styles.value}>{shown}</span>
     </div>
   );
 }

@@ -1,0 +1,9 @@
+/* Building blocks used by several components. */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; }
+
+.row {
+  display: flex; gap: 8px; align-items: center;
+  details & { margin-top: 10px; }
+}
+
+.hint { font-size: 12px; color: var(--muted); margin-top: 8px; }

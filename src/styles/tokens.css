@@ -1,0 +1,28 @@
+/* Design tokens: colours, radii and spacing shared by all components. */
+:root {
+  /* Surfaces and text */
+  --bg: #121418;
+  --panel: #1c1f25;
+  --panel2: #262a32;
+  --line: #2f343d;
+  --text: #e9ebee;
+  --muted: #9399a3;
+
+  /* Accent and states */
+  --accent: #3d9be9;
+  --accent-hover: #2f8ad6;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);   /* e.g. the playing queue row */
+  --on-accent: #fff;                                                    /* text on accent backgrounds */
+  --hover: #2f343d;                                                     /* hovered button */
+  --ok: #3ecf8e;
+  --warn: #f0b429;
+  --err: #ef5350;
+
+  /* Shapes and spacing */
+  --radius-card: 14px;
+  --radius-button: 10px;
+  --radius-field: 9px;
+  --radius-row: 8px;
+  --radius-small: 4px;
+  --gap: 12px;
+}

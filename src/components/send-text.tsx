@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useModels } from "../react/models-context.tsx";
+import common from "../styles/common.module.css";
 
 /** "Send text": types into an on-screen keyboard that is open in Kodi. */
 export function SendText() {
@@ -13,10 +14,10 @@ export function SendText() {
   };
 
   return (
-    <section className="card">
+    <section className={common.card}>
       <details>
         <summary>Send text</summary>
-        <div className="row">
+        <div className={common.row}>
           <input id="textIn" type="text" placeholder="When an on-screen keyboard is open in Kodi" autoComplete="off"
             value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
           <button id="textBtn" onClick={send}>Send</button>

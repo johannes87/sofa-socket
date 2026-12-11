@@ -29,7 +29,7 @@ def check(name, cond, detail=""):
 async def queue_rows(pg):
     await pg.wait_for_timeout(700)
     return await pg.eval_on_selector_all(
-        "#queue li", "els => els.map(e => (e.classList.contains('current') ? '*' : '') + e.querySelector('.qtitle').textContent)")
+        "#queue li", "els => els.map(e => (e.getAttribute('aria-current') === 'true' ? '*' : '') + e.querySelector('[data-testid=title]').textContent)")
 
 
 async def connect(pg, port="9090"):
@@ -129,7 +129,7 @@ async def test_queue(browser):
         await pg.fill("#urlIn", "https://example.com/song.flac")
         await pg.click("#urlQueueBtn")
         check("audio goes to the music queue and stays visible", await queue_rows(pg) == ["song.flac"])
-        check("music tab selected", await pg.text_content("#qSeg .on") == "Music")
+        check("music tab selected", await pg.text_content("#qSeg [aria-pressed=true]") == "Music")
 
         await pg.click("#qSeg button[data-pl='1']")
         await pg.fill("#urlIn", "plugin://plugin.video.ardmediathek/play/?id=1")
@@ -190,7 +190,7 @@ async def test_disconnect_and_reconnect(browser):
         await pg.wait_for_timeout(500)
         check("status says disconnected", await pg.text_content("#statusText") == "Disconnected")
         check("button offers to connect", await pg.text_content("#connectBtn") == "Connect")
-        check("controls disabled", await pg.eval_on_selector("#controls", "e => e.classList.contains('disabled')"))
+        check("controls disabled", await pg.eval_on_selector("#controls", "e => e.getAttribute('aria-disabled') === 'true'"))
         check("now playing cleared", await pg.text_content("#nowTitle") == "Nothing playing")
         check("queue cleared", await queue_rows(pg) == [])
         await pg.click("#connectBtn")
