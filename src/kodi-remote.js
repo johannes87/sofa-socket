@@ -1,29 +1,113 @@
+// @ts-check
 (() => {
   "use strict";
+
+  // ---------- Types: Kodi's JSON-RPC data (only the parts this file reads) ----------
+  /**
+   * @typedef {{ hours: number, minutes: number, seconds: number, milliseconds?: number }} KodiTime
+   * @typedef {"video" | "audio" | "picture"} PlayerType
+   *
+   * An item from Player.GetItem or Playlist.GetItems. Which fields are set depends on the
+   * requested properties and on the kind of item.
+   * @typedef {object} KodiItem
+   * @property {string} [label]
+   * @property {string} [type]       "episode" | "movie" | "song" | "channel" | "unknown" | …
+   * @property {string} [title]
+   * @property {string} [file]
+   * @property {string[]} [artist]
+   * @property {string} [album]
+   * @property {string} [showtitle]
+   * @property {number} [season]
+   * @property {number} [episode]
+   * @property {number} [year]
+   * @property {string} [channel]
+   * @property {number} [duration]   seconds
+   * @property {number} [runtime]    seconds
+   *
+   * @typedef {{ major: number, minor: number, patch: number }} JsonRpcVersion
+   * @typedef {{ version: JsonRpcVersion }} VersionResult  JSONRPC.Version
+   *
+   * Application.GetProperties with ["name", "version", "volume", "muted"]
+   * @typedef {object} ApplicationProperties
+   * @property {string} [name]
+   * @property {{ major: number, minor: number, revision?: string, tag?: string }} [version]
+   * @property {number} [volume]
+   * @property {boolean} [muted]
+   *
+   * @typedef {{ playerid: number, playertype?: string, type: PlayerType }} ActivePlayer  Player.GetActivePlayers
+   * @typedef {{ item: KodiItem }} PlayerItemResult  Player.GetItem
+   *
+   * Player.GetProperties; only the requested properties are set.
+   * @typedef {object} PlayerProperties
+   * @property {KodiTime} [time]
+   * @property {KodiTime} [totaltime]
+   * @property {number} [percentage]   0…100
+   * @property {number} [speed]        0 while paused
+   * @property {number} [playlistid]   -1 if the item is not from a queue
+   * @property {number} [position]
+   *
+   * @typedef {{ items?: KodiItem[], limits: { start: number, end: number, total: number } }} PlaylistItemsResult  Playlist.GetItems
+   *
+   * Result types of the methods whose answers this file reads; KodiConnection.call() returns them.
+   * Other methods (commands) resolve with unknown, usually "OK".
+   * @typedef {{
+   *   "JSONRPC.Version": VersionResult,
+   *   "Application.GetProperties": ApplicationProperties,
+   *   "Player.GetActivePlayers": ActivePlayer[],
+   *   "Player.GetItem": PlayerItemResult,
+   *   "Player.GetProperties": PlayerProperties,
+   *   "Playlist.GetItems": PlaylistItemsResult,
+   * }} KodiResults
+   *
+   * A message Kodi sends on its own, e.g. Player.OnPlay. data depends on the method,
+   * e.g. { volume, muted } for Application.OnVolumeChanged.
+   * @typedef {{ method: string, params: { data?: any, sender?: string } }} KodiNotification
+   *
+   * Anything Kodi sends over the socket: a response (id, result or error) or a notification.
+   * @typedef {object} KodiMessage
+   * @property {number} [id]
+   * @property {any} [result]
+   * @property {{ code: number, message: string, data?: { message?: string } }} [error]
+   * @property {string} [method]
+   * @property {KodiNotification["params"]} [params]
+   */
 
   // ---------- Media: pure helpers (no state, no DOM) ----------
   // tests/test_media.mjs runs the code between the two marker lines in Node.
   // <media>
+  /** @typedef {{ title: string, sub: string }} Description  title and subtitle line of an item */
   const Media = {
     MUSIC: 0,   // Kodi playlist ids
     VIDEO: 1,
     AUDIO_EXT: /\.(mp3|flac|m4a|aac|ogg|oga|opus|wav|wma|alac|aiff?|ape|mka)$/i,
 
-    /** Kodi time object {hours, minutes, seconds} → "1:02:03" / "2:03". */
+    /**
+     * Kodi time object {hours, minutes, seconds} → "1:02:03" / "2:03".
+     * @param {KodiTime | null | undefined} t
+     * @returns {string}
+     */
     fmtTime(t) {
       if (!t) return "0:00";
       const s = String(t.seconds).padStart(2, "0");
       return t.hours > 0 ? `${t.hours}:${String(t.minutes).padStart(2, "0")}:${s}` : `${t.minutes}:${s}`;
     },
 
-    /** Seconds → "1:02:03" / "2:03"; empty string for 0 or unknown. */
+    /**
+     * Seconds → "1:02:03" / "2:03"; empty string for 0 or unknown.
+     * @param {number | undefined} sec
+     * @returns {string}
+     */
     fmtSeconds(sec) {
       if (!sec) return "";
       const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = String(sec % 60).padStart(2, "0");
       return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
     },
 
-    /** Readable name for an item without a title, built from its file/URL. */
+    /**
+     * Readable name for an item without a title, built from its file/URL.
+     * @param {string | undefined} file
+     * @returns {string}
+     */
     fileLabel(file) {
       if (!file) return "Unknown";
       const yt = file.match(/plugin\.video\.youtube\/play\/\?video_id=([\w-]{11})/);
@@ -34,7 +118,12 @@
       catch { return file; }
     },
 
-    /** Title and subtitle line for a Kodi item. type: player type ("video" | "audio"). */
+    /**
+     * Title and subtitle line for a Kodi item.
+     * @param {KodiItem} it
+     * @param {PlayerType} [type]  type of the player or queue the item belongs to
+     * @returns {Description}
+     */
     describe(it, type) {
       // Without a real title Kodi derives the label from the URL path. For add-on URLs
       // (plugin://…/play/?video_id=…) that is meaningless ("play"), so build our own name.
@@ -55,14 +144,22 @@
       return { title, sub };
     },
 
-    /** What to hand to Kodi for a link: YouTube links become YouTube add-on URLs. */
+    /**
+     * What to hand to Kodi for a link: YouTube links become YouTube add-on URLs.
+     * @param {string} url
+     * @returns {string}
+     */
     toKodiFile(url) {
       const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
       if (yt) return "plugin://plugin.video.youtube/play/?video_id=" + yt[1];
       return url;
     },
 
-    /** Which Kodi queue a file belongs to: audio files → music, everything else → video. */
+    /**
+     * Which Kodi queue a file belongs to: audio files → music, everything else → video.
+     * @param {string} file
+     * @returns {number}  Media.MUSIC or Media.VIDEO
+     */
     playlistFor(file) {
       return Media.AUDIO_EXT.test(file.replace(/[?#].*$/, "")) ? Media.MUSIC : Media.VIDEO;
     },
@@ -75,20 +172,40 @@
    * (macos/main.js injects window.__kodiSaved and receives "kodiStore" messages);
    * in a browser localStorage is used.
    */
+  /**
+   * The page's window, with what macos/main.js adds to it in the app.
+   * @typedef {Window & {
+   *   __kodiSaved?: Record<string, unknown>,
+   *   webkit?: { messageHandlers?: { kodiStore?: NativeStore } },
+   * }} AppWindow
+   * @typedef {{ postMessage(message: { key: string, value: string }): void }} NativeStore
+   */
   class Settings {
+    /** @type {Record<string, unknown>} */
     #saved;
+    /** @type {NativeStore | undefined} */
     #native;
 
+    /** @param {AppWindow} [win] */
     constructor(win = window) {
       this.#saved = win.__kodiSaved || {};
       this.#native = win.webkit && win.webkit.messageHandlers && win.webkit.messageHandlers.kodiStore;
     }
 
+    /**
+     * @param {string} key
+     * @param {string} fallback  returned when nothing is stored
+     * @returns {string}
+     */
     get(key, fallback) {
       if (this.#saved[key] !== undefined && this.#saved[key] !== null) return String(this.#saved[key]);
       try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch { return fallback; }
     }
 
+    /**
+     * @param {string} key
+     * @param {string} value
+     */
     set(key, value) {
       this.#saved[key] = String(value);
       try { if (this.#native) this.#native.postMessage({ key, value: String(value) }); } catch { /* ignore */ }
@@ -96,33 +213,72 @@
     }
   }
 
+  // ---------- Emitter: EventTarget with typed events ----------
+  /**
+   * Base class of KodiConnection and the models. Events maps each event name to the type of
+   * its event.detail (undefined for events without data); on() and emit() check both.
+   * @template {object} Events
+   */
+  class Emitter extends EventTarget {
+    /**
+     * @template {keyof Events & string} K
+     * @param {K} type
+     * @param {(event: CustomEvent<Events[K]>) => void} listener
+     */
+    on(type, listener) { this.addEventListener(type, /** @type {EventListener} */ (listener)); }
+
+    /**
+     * @protected
+     * @template {keyof Events & string} K
+     * @param {K} type
+     * @param {Events[K]} [detail]
+     */
+    emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+  }
+
   // ---------- KodiConnection: JSON-RPC over WebSocket ----------
+  /**
+   * @typedef {"connecting" | "open" | "retrying" | "closed" | "invalid"} ConnectionState
+   * @typedef {{ state: ConnectionState, host: string, port: string }} StatusDetail
+   * @typedef {{ status: StatusDetail, notification: KodiNotification }} ConnectionEvents
+   * @typedef {{ resolve: (result: any) => void, reject: (error: Error) => void, timer: number, method: string }} PendingCall
+   */
   /**
    * Owns the WebSocket to Kodi: connecting, retrying, timeouts and matching
    * JSON-RPC responses to their requests. Knows nothing about the UI.
    *
-   * Events (CustomEvent, data in event.detail):
+   * Events (data in event.detail):
    *   "status"       { state, host, port }  state: "connecting" | "open" | "retrying" | "closed" | "invalid"
    *   "notification" { method, params }     messages Kodi sends on its own (Player.OnPlay, …)
+   * @extends {Emitter<ConnectionEvents>}
    */
-  class KodiConnection extends EventTarget {
+  class KodiConnection extends Emitter {
     static CALL_TIMEOUT_MS = 8000;
     static CONNECT_TIMEOUT_MS = 6000;   // give up a hanging attempt (e.g. wrong IP)
     static RETRY_MS = 5000;
 
+    /** @type {WebSocket | null} */
     #ws = null;
     #nextId = 1;
+    /** @type {Map<number, PendingCall>} */
     #pending = new Map();      // request id → { resolve, reject, timer, method }
+    /** @type {{ host: string, port: string } | null} */
     #target = null;            // { host, port } of the last connection the user started
     #wanted = false;           // true from connect() until disconnect()
+    /** @type {number | null} */
     #retryTimer = null;
+    /** @type {number | null} */
     #connectTimer = null;
 
     get isOpen() { return this.#ws !== null && this.#ws.readyState === WebSocket.OPEN; }
     /** True while connected or trying to connect, including the pauses between retries. */
     get isActive() { return this.#wanted; }
 
-    /** Connects to host:port. Automatic retries reuse this address. */
+    /**
+     * Connects to host:port. Automatic retries reuse this address.
+     * @param {string} host
+     * @param {string} port
+     */
     connect(host, port) {
       this.#target = { host, port };
       this.#open();
@@ -136,7 +292,13 @@
       else this.#emitStatus("closed");
     }
 
-    /** Sends a JSON-RPC request. Resolves with the result; rejects on a Kodi error, timeout or lost connection. */
+    /**
+     * Sends a JSON-RPC request. Resolves with the result; rejects on a Kodi error, timeout or lost connection.
+     * @template {string} M
+     * @param {M} method
+     * @param {object} [params]
+     * @returns {Promise<M extends keyof KodiResults ? KodiResults[M] : unknown>}
+     */
     call(method, params) {
       return new Promise((resolve, reject) => {
         if (!this.isOpen) { reject(new Error("Not connected")); return; }
@@ -187,7 +349,9 @@
       };
     }
 
+    /** @param {string} data */
     #handleMessage(data) {
+      /** @type {KodiMessage | KodiMessage[]} */
       let msg;
       try { msg = JSON.parse(data); } catch { return; }
       for (const m of Array.isArray(msg) ? msg : [msg]) {
@@ -202,7 +366,7 @@
             p.resolve(m.result);
           }
         } else if (m.method) {
-          this.#emit("notification", { method: m.method, params: m.params || {} });
+          this.emit("notification", { method: m.method, params: m.params || {} });
         }
       }
     }
@@ -212,11 +376,16 @@
       this.#pending.clear();
     }
 
-    #emitStatus(state) { this.#emit("status", { state, ...this.#target }); }
-    #emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+    /** @param {ConnectionState} state */
+    #emitStatus(state) { this.emit("status", { state, ...this.#target }); }
   }
 
   // ---------- Player ----------
+  /**
+   * @typedef {Description & { hasTitle: boolean }} NowPlaying  hasTitle: Kodi knows a real title
+   * @typedef {{ itemChanged: boolean, playlistChanged: boolean, positionChanged: boolean }} PlayerChangeDetail
+   * @typedef {{ change: PlayerChangeDetail, progress: undefined }} PlayerEvents
+   */
   /**
    * What Kodi is playing: active player, the item, progress and the item's place in its queue.
    * Refreshes itself on Kodi's player notifications. No DOM access.
@@ -224,8 +393,9 @@
    * Events:
    *   "change"   { itemChanged, playlistChanged, positionChanged }  after refresh()
    *   "progress"                                                    after refresh() and refreshProgress()
+   * @extends {Emitter<PlayerEvents>}
    */
-  class Player extends EventTarget {
+  class Player extends Emitter {
     static ITEM_PROPERTIES = ["title", "artist", "album", "showtitle", "season", "episode", "year", "file", "channel"];
     static PROGRESS_PROPERTIES = ["time", "totaltime", "percentage", "speed"];
     static NOTIFICATIONS = new Set([
@@ -233,20 +403,26 @@
       "Player.OnSeek", "Player.OnSpeedChanged", "Player.OnStop", "Player.OnPropertyChanged",
     ]);
 
+    /** @type {number | null} */
     playerId = null;     // null while nothing plays
-    type = null;         // "video" | "audio" | "picture"
+    /** @type {PlayerType | null} */
+    type = null;
+    /** @type {NowPlaying | null} */
     nowPlaying = null;   // { title, sub, hasTitle } of the playing item
+    /** @type {PlayerProperties | null} */
     progress = null;     // { time, totaltime, percentage, speed }
     playlistid = -1;     // queue the playing item belongs to (Media.VIDEO / Media.MUSIC), -1 if none
     position = -1;       // index of the playing item in that queue
 
+    /** @type {KodiConnection} */
     #conn;
     #refreshing = false;
 
+    /** @param {KodiConnection} conn */
     constructor(conn) {
       super();
       this.#conn = conn;
-      conn.addEventListener("notification", (e) => {
+      conn.on("notification", (e) => {
         if (Player.NOTIFICATIONS.has(e.detail.method)) this.refresh();
       });
     }
@@ -267,6 +443,7 @@
             playerid: p.playerid, properties: [...Player.PROGRESS_PROPERTIES, "playlistid", "position"],
           }),
         ]);
+        /** @type {KodiItem} */
         const item = res.item || {};
         const desc = Media.describe(item, p.type);
         const itemChanged = !this.nowPlaying || desc.title !== this.nowPlaying.title || desc.sub !== this.nowPlaying.sub;
@@ -278,8 +455,8 @@
         this.progress = props;
         this.playlistid = props.playlistid;
         this.position = props.position;
-        this.#emit("progress");
-        this.#emit("change", { itemChanged, playlistChanged, positionChanged });
+        this.emit("progress");
+        this.emit("change", { itemChanged, playlistChanged, positionChanged });
       } catch { /* the next run tries again */ }
       finally { this.#refreshing = false; }
     }
@@ -291,7 +468,7 @@
         this.progress = await this.#conn.call("Player.GetProperties", {
           playerid: this.playerId, properties: Player.PROGRESS_PROPERTIES,
         });
-        this.#emit("progress");
+        this.emit("progress");
       } catch { this.playerId = null; }
     }
 
@@ -302,7 +479,7 @@
     stop() { return this.#withPlayer((id) => this.#conn.call("Player.Stop", { playerid: id })); }
     previous() { return this.#withPlayer((id) => this.#conn.call("Player.GoTo", { playerid: id, to: "previous" })); }
     next() { return this.#withPlayer((id) => this.#conn.call("Player.GoTo", { playerid: id, to: "next" })); }
-    /** value: { step: "smallforward" | "smallbackward" | … } or { percentage: 0…100 } */
+    /** @param {{ step: string } | { percentage: number }} value  step: "smallforward" | "smallbackward" | …; percentage: 0…100 */
     seek(value) { return this.#withPlayer((id) => this.#conn.call("Player.Seek", { playerid: id, value })); }
 
     #setIdle() {
@@ -313,46 +490,55 @@
       this.progress = null;
       this.playlistid = -1;
       this.position = -1;
-      this.#emit("progress");
-      this.#emit("change", { itemChanged: wasActive, playlistChanged: wasActive, positionChanged: wasActive });
+      this.emit("progress");
+      this.emit("change", { itemChanged: wasActive, playlistChanged: wasActive, positionChanged: wasActive });
     }
 
+    /** @param {(playerId: number) => Promise<unknown>} fn */
     async #withPlayer(fn) {
       if (!this.isPlaying) await this.refresh();
       if (!this.isPlaying) throw new Error("Nothing is playing");
       try { await fn(this.playerId); }
       finally { setTimeout(() => this.refresh(), 300); }
     }
-
-    #emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
   }
 
   // ---------- Volume ----------
   /**
    * Kodi's volume (0…100) and mute state. Follows Application.OnVolumeChanged. No DOM access.
    * Events: "change" whenever volume or muted changed.
+   * @extends {Emitter<{ change: undefined }>}
    */
-  class Volume extends EventTarget {
-    volume = null;
+  class Volume extends Emitter {
+    /** @type {number | null} */
+    volume = null;     // null until Kodi reported it
+    /** @type {boolean | null} */
     muted = null;
+    /** @type {KodiConnection} */
     #conn;
 
+    /** @param {KodiConnection} conn */
     constructor(conn) {
       super();
       this.#conn = conn;
-      conn.addEventListener("notification", (e) => {
+      conn.on("notification", (e) => {
         const { method, params } = e.detail;
         if (method === "Application.OnVolumeChanged" && params.data) this.update(params.data.volume, params.data.muted);
       });
     }
 
-    /** Takes values reported by Kodi; missing values keep their old state. */
+    /**
+     * Takes values reported by Kodi; missing values keep their old state.
+     * @param {number} [volume]
+     * @param {boolean} [muted]
+     */
     update(volume, muted) {
       if (typeof volume === "number") this.volume = volume;
       if (typeof muted === "boolean") this.muted = muted;
-      this.dispatchEvent(new Event("change"));
+      this.emit("change");
     }
 
+    /** @param {number} volume  0…100 */
     set(volume) { return this.#conn.call("Application.SetVolume", { volume }); }
     up() { return this.#conn.call("Application.SetVolume", { volume: "increment" }); }
     down() { return this.#conn.call("Application.SetVolume", { volume: "decrement" }); }
@@ -369,28 +555,39 @@
    *   "shown"   the shown queue switched (Media.VIDEO / Media.MUSIC)
    *   "change"  items, current entry or the playing title changed; not fired by refreshes that find nothing new
    *   "error"   { message } a refresh failed (not for quiet background refreshes)
+   * @typedef {{ shown: undefined, change: undefined, error: { message: string } }} QueueEvents
+   * @typedef {"now" | "next" | "queue"} AddMode
+   * @extends {Emitter<QueueEvents>}
    */
-  class Queue extends EventTarget {
+  class Queue extends Emitter {
     static ITEM_PROPERTIES = ["title", "artist", "album", "showtitle", "season", "episode", "duration", "runtime", "file"];
     static NOTIFICATIONS = new Set(["Playlist.OnAdd", "Playlist.OnRemove", "Playlist.OnClear"]);
     static REFRESH_DELAY_MS = 150;   // collects bursts of notifications into one request
 
     shown = Media.VIDEO;
+    /** @type {KodiItem[]} */
     items = [];
 
+    /** @type {KodiConnection} */
     #conn;
+    /** @type {Player} */
     #player;
+    /** @type {number | null} */
     #timer = null;
     #lastKey = "";
 
+    /**
+     * @param {KodiConnection} conn
+     * @param {Player} player
+     */
     constructor(conn, player) {
       super();
       this.#conn = conn;
       this.#player = player;
-      conn.addEventListener("notification", (e) => {
+      conn.on("notification", (e) => {
         if (Queue.NOTIFICATIONS.has(e.detail.method)) this.scheduleRefresh();
       });
-      player.addEventListener("change", (e) => this.#onPlayerChange(e.detail));
+      player.on("change", (e) => this.#onPlayerChange(e.detail));
     }
 
     /** Index of the playing item in the shown queue, -1 if it plays from elsewhere or nothing plays. */
@@ -398,9 +595,10 @@
       return this.#player.playlistid === this.shown ? this.#player.position : -1;
     }
 
+    /** @param {number} playlistid  Media.VIDEO or Media.MUSIC */
     show(playlistid) {
       this.shown = playlistid;
-      this.dispatchEvent(new Event("shown"));
+      this.emit("shown");
       this.scheduleRefresh();
     }
 
@@ -412,6 +610,7 @@
     /**
      * Re-reads the shown queue. quiet: background refresh, errors are not reported.
      * force: report "change" even if nothing changed (manual refresh).
+     * @param {{ quiet?: boolean, force?: boolean }} [options]
      */
     async refresh({ quiet = false, force = false } = {}) {
       if (force) this.#lastKey = "";
@@ -421,7 +620,7 @@
         const res = await this.#conn.call("Playlist.GetItems", { playlistid, properties: Queue.ITEM_PROPERTIES });
         if (playlistid === this.shown) this.#setItems(res.items || []); // tab may have changed meanwhile
       } catch (e) {
-        if (!quiet) this.dispatchEvent(new CustomEvent("error", { detail: { message: e.message } }));
+        if (!quiet) this.emit("error", { message: e.message });
       }
     }
 
@@ -430,11 +629,14 @@
     /**
      * Adds a link. mode: "now" (play it right away), "next" (after the current item)
      * or "queue" (at the end). Audio files go to the music queue, everything else to video.
+     * @param {string} url
+     * @param {AddMode} mode
      */
     async add(url, mode) {
       const file = Media.toKodiFile(url);
       const pl = Media.playlistFor(file);
       const player = this.#player;
+      /** @type {KodiConnection["call"]} */
       const call = (method, params) => this.#conn.call(method, params);
       const playingHere = player.isPlaying && player.playlistid === pl && player.position >= 0;
       if (mode === "queue") {
@@ -458,7 +660,10 @@
       setTimeout(() => player.refresh(), 600);
     }
 
-    /** Plays the item at index i of the shown queue. */
+    /**
+     * Plays the item at index i of the shown queue.
+     * @param {number} i
+     */
     async play(i) {
       const player = this.#player;
       try {
@@ -472,11 +677,17 @@
       }
     }
 
+    /**
+     * Swaps the items at the two indexes of the shown queue.
+     * @param {number} from
+     * @param {number} to
+     */
     async move(from, to) {
       try { await this.#conn.call("Playlist.Swap", { playlistid: this.shown, position1: from, position2: to }); }
       finally { this.scheduleRefresh(); }
     }
 
+    /** @param {number} i */
     async remove(i) {
       try { await this.#conn.call("Playlist.Remove", { playlistid: this.shown, position: i }); }
       finally { this.scheduleRefresh(); }
@@ -488,6 +699,7 @@
       finally { this.scheduleRefresh(); }
     }
 
+    /** @param {PlayerChangeDetail} detail */
     #onPlayerChange({ itemChanged, playlistChanged, positionChanged }) {
       const player = this.#player;
       if (!player.isPlaying) { this.scheduleRefresh(); return; }
@@ -504,24 +716,30 @@
 
     // Reports "change" only when something visible changed. This keeps hover buttons
     // and the scroll position stable during the regular background refresh.
+    /** @param {KodiItem[]} items */
     #setItems(items) {
       this.items = items;
       const key = JSON.stringify([this.shown, this.currentIndex, this.#player.nowPlaying, items]);
       if (key === this.#lastKey) return;
       this.#lastKey = key;
-      this.dispatchEvent(new Event("change"));
+      this.emit("change");
     }
   }
 
   // ---------- Remote ----------
   /** Navigation and other one-shot commands: arrows, OK, menus, text input, fullscreen. No DOM access. */
   class Remote {
+    /** @type {KodiConnection} */
     #conn;
+    /** @param {KodiConnection} conn */
     constructor(conn) { this.#conn = conn; }
 
-    /** name: "Up", "Down", "Left", "Right", "Select", "Back", "Home", "Info", "ContextMenu", "ShowOSD", … */
+    /** @param {string} name  "Up", "Down", "Left", "Right", "Select", "Back", "Home", "Info", "ContextMenu", "ShowOSD", … */
     input(name) { return this.#conn.call("Input." + name); }
-    /** Types into an on-screen keyboard that is open in Kodi. */
+    /**
+     * Types into an on-screen keyboard that is open in Kodi.
+     * @param {string} text
+     */
     sendText(text) { return this.#conn.call("Input.SendText", { text, done: true }); }
     toggleFullscreen() { return this.#conn.call("GUI.SetFullscreen", { fullscreen: "toggle" }); }
   }
@@ -530,21 +748,52 @@
   // Views: the only code that touches the DOM. Each view reads its model,
   // listens to the model's events and turns clicks and keys into model calls.
   // =====================================================================
-  const $ = (id) => document.getElementById(id);
+  /**
+   * The element with this id. Throws if there is none or if it is not a `type`, so a wrong id
+   * fails right away instead of as a null error later. Pass a type to get the specific element
+   * type, e.g. $("host", HTMLInputElement).
+   * @overload
+   * @param {string} id
+   * @returns {HTMLElement}
+   */
+  /**
+   * @template {HTMLElement} T
+   * @overload
+   * @param {string} id
+   * @param {new () => T} type
+   * @returns {T}
+   */
+  /**
+   * @param {string} id
+   * @param {new () => HTMLElement} [type]
+   * @returns {HTMLElement}
+   */
+  function $(id, type = HTMLElement) {
+    const el = document.getElementById(id);
+    if (!(el instanceof type)) throw new Error(`No ${type.name} with id "${id}"`);
+    return el;
+  }
 
   /** The message line at the bottom; also runs UI commands and reports their errors. */
   class Toast {
     static SHOW_MS = 4000;
     #el = $("toast");
+    /** @type {number | null} */
     #timer = null;
 
+    /** @param {string} message */
     show(message) {
       this.#el.textContent = message;
       clearTimeout(this.#timer);
       this.#timer = setTimeout(() => { this.#el.textContent = ""; }, Toast.SHOW_MS);
     }
 
-    /** Runs fn; shows its error instead of throwing. Returns fn's result, or undefined on error. */
+    /**
+     * Runs fn; shows its error instead of throwing. Returns fn's result, or undefined on error.
+     * @template T
+     * @param {() => T | Promise<T>} fn
+     * @returns {Promise<T | undefined>}
+     */
     async run(fn) {
       try { return await fn(); }
       catch (e) { this.show(e.message); return undefined; }
@@ -553,11 +802,13 @@
 
   /** Address fields, connect button and status line. */
   class ConnectionView {
+    /** @type {KodiConnection} */
     #conn;
 
+    /** @param {KodiConnection} conn */
     constructor(conn) {
       this.#conn = conn;
-      conn.addEventListener("status", (e) => this.#onStatus(e.detail));
+      conn.on("status", (e) => this.#onStatus(e.detail));
       $("connectBtn").addEventListener("click", () => (conn.isActive ? conn.disconnect() : this.connect()));
       for (const id of ["host", "port"]) {
         $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") this.connect(); });
@@ -571,34 +822,48 @@
       }
     }
 
-    /** Puts a saved address into the fields; connects if there is one. */
+    /**
+     * Puts a saved address into the fields; connects if there is one.
+     * @param {string} host
+     * @param {string} port
+     */
     restore(host, port) {
-      $("host").value = host;
-      $("port").value = port;
+      $("host", HTMLInputElement).value = host;
+      $("port", HTMLInputElement).value = port;
       if (host) this.connect();
     }
 
     /** Starts a new connection using the values from the input fields. */
     connect() {
-      const host = $("host").value.trim().replace(/^wss?:\/\//, "").replace(/\/.*$/, "");
-      const port = $("port").value.trim() || "9090";
+      const host = $("host", HTMLInputElement).value.trim().replace(/^wss?:\/\//, "").replace(/\/.*$/, "");
+      const port = $("port", HTMLInputElement).value.trim() || "9090";
       if (!host) { this.setStatus("err", "Please enter the IP address of your Kodi"); $("host").focus(); return; }
       this.#conn.connect(host, port);
     }
 
-    /** Longer status line once we know which Kodi we talk to. */
+    /**
+     * Longer status line once we know which Kodi we talk to.
+     * @param {string} host
+     * @param {ApplicationProperties} app
+     * @param {JsonRpcVersion} apiVersion
+     */
     showKodi(host, app, apiVersion) {
+      /** @type {Partial<ApplicationProperties["version"]>} */
       const v = app.version || {};
       const kodi = `${app.name || "Kodi"} ${v.major ?? ""}${v.minor !== undefined ? "." + v.minor : ""}`;
       this.setStatus("ok", `Connected to ${kodi} at ${host} (API ${apiVersion.major}.${apiVersion.minor})`);
     }
 
-    /** state: "" | "ok" | "warn" | "err" (colour of the dot) */
+    /**
+     * @param {"" | "ok" | "warn" | "err"} state  colour of the dot
+     * @param {string} text
+     */
     setStatus(state, text) {
       $("dot").className = "dot " + state;
       $("statusText").textContent = text;
     }
 
+    /** @param {StatusDetail} detail */
     #onStatus({ state, host, port }) {
       $("connectBtn").textContent = this.#conn.isActive ? "Disconnect" : "Connect";
       $("connectBtn").classList.toggle("primary", !this.#conn.isActive);
@@ -616,14 +881,20 @@
 
   /** Title, subtitle, progress bar and play/pause symbol. Clicking the bar seeks. */
   class NowPlayingView {
+    /** @type {Player} */
     #player;
 
+    /**
+     * @param {Player} player
+     * @param {Toast} toast
+     */
     constructor(player, toast) {
       this.#player = player;
-      player.addEventListener("change", () => this.#renderItem());
-      player.addEventListener("progress", () => this.#renderProgress());
-      $("progress").addEventListener("click", (e) => {
-        const r = e.currentTarget.getBoundingClientRect();
+      player.on("change", () => this.#renderItem());
+      player.on("progress", () => this.#renderProgress());
+      const bar = $("progress");
+      bar.addEventListener("click", (e) => {
+        const r = bar.getBoundingClientRect();
         const percentage = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
         toast.run(() => player.seek({ percentage }));
       });
@@ -653,31 +924,40 @@
 
   /** Volume slider, number and mute symbol. */
   class VolumeView {
+    /** @type {Volume} */
     #volume;
     #dragging = false;   // don't move the slider under the user's mouse
 
+    /**
+     * @param {Volume} volume
+     * @param {Toast} toast
+     */
     constructor(volume, toast) {
       this.#volume = volume;
-      volume.addEventListener("change", () => this.#render());
-      $("vol").addEventListener("input", () => { this.#dragging = true; $("volVal").textContent = $("vol").value; });
-      $("vol").addEventListener("change", async () => {
-        await toast.run(() => volume.set(Number($("vol").value)));
+      volume.on("change", () => this.#render());
+      const slider = $("vol", HTMLInputElement);
+      slider.addEventListener("input", () => { this.#dragging = true; $("volVal").textContent = slider.value; });
+      slider.addEventListener("change", async () => {
+        await toast.run(() => volume.set(Number(slider.value)));
         this.#dragging = false;
       });
     }
 
     #render() {
       const { volume: level, muted } = this.#volume;
-      if (typeof level === "number" && !this.#dragging) $("vol").value = level;
-      if (typeof level === "number") $("volVal").textContent = Math.round(level);
+      if (typeof level === "number" && !this.#dragging) $("vol", HTMLInputElement).value = String(level);
+      if (typeof level === "number") $("volVal").textContent = String(Math.round(level));
       if (typeof muted === "boolean") $("muteBtn").textContent = muted ? "🔇" : "🔊";
     }
   }
 
   /** All command buttons (data-act / data-input), keyboard shortcuts and "Send text". */
   class RemoteView {
+    /** @param {{ conn: KodiConnection, player: Player, volume: Volume, remote: Remote, toast: Toast }} app */
     constructor({ conn, player, volume, remote, toast }) {
+      /** @param {() => Promise<unknown>} fn */
       const run = (fn) => () => toast.run(fn);
+      /** @param {string} name */
       const input = (name) => run(() => remote.input(name));
       const actions = {
         playpause:  run(() => player.playPause()),
@@ -691,8 +971,8 @@
         voldown:    run(() => volume.down()),
         fullscreen: run(() => remote.toggleFullscreen()),
       };
-      document.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", actions[b.dataset.act]));
-      document.querySelectorAll("[data-input]").forEach((b) => b.addEventListener("click", input(b.dataset.input)));
+      document.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", actions[b.getAttribute("data-act")]));
+      document.querySelectorAll("[data-input]").forEach((b) => b.addEventListener("click", input(b.getAttribute("data-input"))));
 
       // Keyboard control (not while typing in a field)
       const keymap = {
@@ -703,40 +983,46 @@
         h: input("Home"), i: input("Info"), c: input("ContextMenu"), o: input("ShowOSD"), f: actions.fullscreen,
       };
       document.addEventListener("keydown", (e) => {
-        if (e.target.matches("input[type=text], input[type=number]")) return;
+        if (e.target instanceof Element && e.target.matches("input[type=text], input[type=number]")) return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (!conn.isOpen) return;
         const fn = keymap[e.key] || keymap[e.key.toLowerCase()];
         if (fn) { e.preventDefault(); fn(); }
       });
 
+      const textIn = $("textIn", HTMLInputElement);
       const sendText = async () => {
-        const text = $("textIn").value;
+        const text = textIn.value;
         if (!text) return;
         const r = await toast.run(() => remote.sendText(text));
-        if (r !== undefined) $("textIn").value = "";
+        if (r !== undefined) textIn.value = "";
       };
       $("textBtn").addEventListener("click", sendText);
-      $("textIn").addEventListener("keydown", (e) => { if (e.key === "Enter") sendText(); });
+      textIn.addEventListener("keydown", (e) => { if (e.key === "Enter") sendText(); });
     }
   }
 
   /** "Play a link on Kodi": URL field with Play now / Play next / Add to queue. */
   class LinkView {
+    /**
+     * @param {Queue} queue
+     * @param {Toast} toast
+     */
     constructor(queue, toast) {
-      // mode: "now" | "next" | "queue"
+      const urlIn = $("urlIn", HTMLInputElement);
+      /** @param {AddMode} mode */
       const add = async (mode) => {
-        const url = $("urlIn").value.trim();
-        if (!url) { $("urlIn").focus(); return; }
+        const url = urlIn.value.trim();
+        if (!url) { urlIn.focus(); return; }
         try {
           await queue.add(url, mode);
-          $("urlIn").value = "";
+          urlIn.value = "";
         } catch (e) { toast.show(e.message); }
       };
       $("urlPlayBtn").addEventListener("click", () => add("now"));
       $("urlNextBtn").addEventListener("click", () => add("next"));
       $("urlQueueBtn").addEventListener("click", () => add("queue"));
-      $("urlIn").addEventListener("keydown", (e) => {
+      urlIn.addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
         e.preventDefault();
         add(e.metaKey || e.ctrlKey ? "queue" : e.shiftKey ? "next" : "now");
@@ -746,29 +1032,38 @@
 
   /** The queue card: Video/Music tabs, list with play/move/remove, refresh and clear. */
   class QueueView {
+    /** @type {Queue} */
     #queue;
+    /** @type {Player} */
     #player;
+    /** @type {Toast} */
     #toast;
 
+    /**
+     * @param {Queue} queue
+     * @param {Player} player
+     * @param {Toast} toast
+     */
     constructor(queue, player, toast) {
       this.#queue = queue;
       this.#player = player;
       this.#toast = toast;
-      queue.addEventListener("shown", () => this.#renderTabs());
-      queue.addEventListener("change", () => this.#renderList());
-      queue.addEventListener("error", (e) => toast.show(e.detail.message));
-      document.querySelectorAll("#qSeg button").forEach((b) =>
+      queue.on("shown", () => this.#renderTabs());
+      queue.on("change", () => this.#renderList());
+      queue.on("error", (e) => toast.show(e.detail.message));
+      $("qSeg").querySelectorAll("button").forEach((b) =>
         b.addEventListener("click", () => queue.show(Number(b.dataset.pl))));
       $("qRefresh").addEventListener("click", () => { player.refresh(); queue.refresh({ force: true }); });
       $("qClear").addEventListener("click", () => toast.run(() => queue.clear()));
     }
 
     #renderTabs() {
-      document.querySelectorAll("#qSeg button").forEach((b) =>
+      $("qSeg").querySelectorAll("button").forEach((b) =>
         b.classList.toggle("on", Number(b.dataset.pl) === this.#queue.shown));
     }
 
     #renderList() {
+      /** @param {() => Promise<unknown>} fn */
       const queue = this.#queue, run = (fn) => this.#toast.run(fn);
       const items = queue.items;
       const ul = $("queue");
@@ -798,6 +1093,11 @@
       });
     }
 
+    /**
+     * @param {KodiItem} item
+     * @param {boolean} isCurrent
+     * @returns {Description}
+     */
     #describe(item, isCurrent) {
       const now = this.#player.nowPlaying;
       // Kodi often only knows the real title once an item plays; use it for the current entry
@@ -805,6 +1105,13 @@
       return Media.describe(item, this.#queue.shown === Media.MUSIC ? "audio" : "video");
     }
 
+    /**
+     * @template {keyof HTMLElementTagNameMap} K
+     * @param {K} tag
+     * @param {string} className
+     * @param {string} [text]
+     * @returns {HTMLElementTagNameMap[K]}
+     */
     #el(tag, className, text) {
       const el = document.createElement(tag);
       el.className = className;
@@ -812,6 +1119,12 @@
       return el;
     }
 
+    /**
+     * @param {string} label
+     * @param {string} tip
+     * @param {boolean} disabled
+     * @param {() => void} onClick
+     */
     #button(label, tip, disabled, onClick) {
       const b = this.#el("button", "qbtn", label);
       b.title = tip;
@@ -828,6 +1141,7 @@
     static PLAYER_REFRESH_EVERY = 10;   // seconds; in between only the progress is read
     static QUEUE_REFRESH_EVERY = 5;     // seconds; Kodi does not announce every queue change
 
+    /** @type {number | null} */
     #timer = null;
     #tick = 0;
 
@@ -847,12 +1161,12 @@
       new LinkView(this.queue, this.toast);
       new QueueView(this.queue, this.player, this.toast);
 
-      this.conn.addEventListener("status", (e) => {
+      this.conn.on("status", (e) => {
         const { state, host, port } = e.detail;
         if (state === "open") this.#onOpen(host, port);
         else if (state === "retrying" || state === "closed") this.#onClose();
       });
-      this.conn.addEventListener("notification", (e) => {
+      this.conn.on("notification", (e) => {
         if (["System.OnQuit", "System.OnRestart", "System.OnSleep"].includes(e.detail.method)) {
           this.toast.show("Kodi is shutting down or going to sleep");
         }
@@ -870,6 +1184,10 @@
       this.connectionView.restore(this.settings.get("kodi.host", ""), this.settings.get("kodi.port", "9090"));
     }
 
+    /**
+     * @param {string} host
+     * @param {string} port
+     */
     async #onOpen(host, port) {
       this.settings.set("kodi.host", host);
       this.settings.set("kodi.port", port);

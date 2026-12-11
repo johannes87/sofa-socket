@@ -24,11 +24,17 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   markers. `tests/test_media.mjs` loads that code. New pure logic goes here, with a unit test.
 - `KodiConnection`: WebSocket, retries, timeouts, JSON-RPC. Events: `status`, `notification`.
 - Models (`Settings`, `Player`, `Volume`, `Queue`, `Remote`): state and Kodi commands, **no DOM access**.
-  They subscribe to Kodi notifications themselves and report changes as `EventTarget` events.
+  They subscribe to Kodi notifications themselves and report changes as events: `KodiConnection`,
+  `Player`, `Volume` and `Queue` extend `Emitter` (an `EventTarget`); they send with `emit(...)`,
+  others listen with `on(...)`. Each class declares its events and their `detail` types in a typedef.
 - Views (`Toast`, `ConnectionView`, `NowPlayingView`, `VolumeView`, `RemoteView`, `LinkView`, `QueueView`):
   the **only** code that touches the DOM. They render their model and turn clicks and keys into model calls.
 - `App`: creates and connects everything and runs the refresh timer.
 - Private state uses `#fields`. Model commands throw on errors; views show them via `toast.run(...)`.
+- Types: `// @ts-check` with JSDoc (`@typedef`, `@param`, `@type`), checked by `jsconfig.json`.
+  Kodi's JSON-RPC answers are typedefs at the top; when reading the result of another method, add it
+  to `KodiResults`. Get elements with `$(id)` or `$(id, HTMLInputElement)`, which throws for a wrong id,
+  instead of `document.getElementById` with `!` or casts.
 
 ## macOS app (`macos/`)
 
