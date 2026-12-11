@@ -16,8 +16,8 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 
 | Path | What it is |
 |---|---|
-| `src/Kodi-Remote.html` | The remote's markup and styles. |
-| `src/*.ts`, `src/models/`, `src/views/` | The remote's code in TypeScript (UI logic and JSON-RPC client). `src/main.ts` is the entry point. |
+| `src/Kodi-Remote.html` | The page shell and its styles; React renders into `<main id="root">`. |
+| `src/*.ts`, `src/models/`, `src/react/`, `src/components/` | The remote's code in TypeScript and React (UI and JSON-RPC client). `src/main.tsx` is the entry point. |
 | `dist/` | Build output (git-ignored): `Kodi-Remote.html` and the bundled `kodi-remote.js`. Works opened directly in a browser. |
 | `macos/main.js` | JXA script that opens a native window with WebKit, builds the menu and stores settings. |
 | `macos/KodiRemote` | The bundle's executable: starts `main.js` with `osascript`. |
@@ -32,18 +32,21 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 
 ## Code structure (`src/`)
 
-The code is TypeScript, split into ES modules. esbuild bundles it into one classic script
-(`dist/kodi-remote.js`, an IIFE), because ES modules are blocked for `file://` pages. There are
-no runtime dependencies and no CDN. Only the views touch the DOM.
+The code is TypeScript and React, split into ES modules. esbuild bundles it into one classic
+script (`dist/kodi-remote.js`, an IIFE), because ES modules are blocked for `file://` pages.
+React and react-dom are the only runtime dependencies and are bundled in; there is no CDN.
+Models know nothing about React; components get them through a React context.
 
 | Layer | Files | Job |
 |---|---|---|
 | Types | `kodi-types.ts` | Types of the Kodi JSON-RPC answers and notifications the remote reads. |
 | Helpers | `media.ts` | `Media`: pure functions for titles, time formats, YouTube links, audio vs. video. Unit-tested in Node. |
 | Connection | `emitter.ts`, `connection.ts` | `KodiConnection`: WebSocket, retries, timeouts, JSON-RPC. Events: `status`, `notification`. |
-| Models | `models/*.ts` | `Settings`, `Player`, `Volume`, `Queue`, `Remote`: state and Kodi commands. They update themselves from Kodi's notifications and report `change` events. |
-| Views | `views/*.ts` | `Toast`, `ConnectionView`, `NowPlayingView`, `VolumeView`, `RemoteView`, `LinkView`, `QueueView`: render their model and turn clicks and keys into model calls. |
-| App | `app.ts`, `main.ts` | `App` creates everything, connects it, and runs the refresh timer. |
+| Models | `models/*.ts` | `Settings`, `Player`, `Volume`, `Queue`, `Remote`, `Toast`, `KodiInfo`: state and Kodi commands. They update themselves from Kodi's notifications and report `change` events. |
+| App | `app.ts` | `App` creates the models, wires them together, and runs the refresh timer. |
+| React bridge | `react/*` | `ModelsProvider`/`useModels()` (context with the `App`), `useModel()` (re-render on model events), shared button and keyboard actions. |
+| Components | `components/*.tsx` | `RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`, `PlayLink`, `QueuePanel`, `ToastLine`: render the models and turn clicks and keys into model calls. |
+| Entry | `main.tsx` | Creates the `App` and renders `RemoteApp`. |
 
 ## Setup
 

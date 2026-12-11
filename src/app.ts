@@ -1,51 +1,32 @@
-// App: creates models and views, connects them and runs the refresh timer.
+// App: creates the models, connects them and runs the refresh timer. No rendering: the React
+// components get the App through ModelsProvider (react/models-context.tsx).
 import { KodiConnection } from "./connection.ts";
+import { KodiInfo } from "./models/kodi-info.ts";
 import { Player } from "./models/player.ts";
 import { Queue } from "./models/queue.ts";
 import { Remote } from "./models/remote.ts";
 import { Settings } from "./models/settings.ts";
+import { Toast } from "./models/toast.ts";
 import { Volume } from "./models/volume.ts";
-import { ConnectionView } from "./views/connection-view.ts";
-import { $ } from "./views/dom.ts";
-import { LinkView } from "./views/link-view.ts";
-import { NowPlayingView } from "./views/now-playing-view.ts";
-import { QueueView } from "./views/queue-view.ts";
-import { RemoteView } from "./views/remote-view.ts";
-import { Toast } from "./views/toast.ts";
-import { VolumeView } from "./views/volume-view.ts";
 
 export class App {
   static PLAYER_REFRESH_EVERY = 10;   // seconds; in between only the progress is read
   static QUEUE_REFRESH_EVERY = 5;     // seconds; Kodi does not announce every queue change
 
-  readonly settings: Settings;
-  readonly conn: KodiConnection;
-  readonly player: Player;
-  readonly volume: Volume;
-  readonly queue: Queue;
-  readonly remote: Remote;
-  readonly toast: Toast;
-  readonly connectionView: ConnectionView;
+  readonly settings = new Settings();
+  readonly conn = new KodiConnection();
+  readonly kodiInfo = new KodiInfo();
+  readonly player = new Player(this.conn);
+  readonly volume = new Volume(this.conn);
+  readonly queue = new Queue(this.conn, this.player);
+  readonly remote = new Remote(this.conn);
+  readonly toast = new Toast();
 
+  #started = false;
   #timer: number | null = null;
   #tick = 0;
 
   constructor() {
-    this.settings = new Settings();
-    this.conn = new KodiConnection();
-    this.player = new Player(this.conn);
-    this.volume = new Volume(this.conn);
-    this.queue = new Queue(this.conn, this.player);
-    this.remote = new Remote(this.conn);
-
-    this.toast = new Toast();
-    this.connectionView = new ConnectionView(this.conn);
-    new NowPlayingView(this.player, this.toast);
-    new VolumeView(this.volume, this.toast);
-    new RemoteView(this);
-    new LinkView(this.queue, this.toast);
-    new QueueView(this.queue, this.player, this.toast);
-
     this.conn.on("status", (e) => {
       const { state, host, port } = e.detail;
       if (state === "open") this.#onOpen(host, port);
@@ -56,6 +37,7 @@ export class App {
         this.toast.show("Kodi is shutting down or going to sleep");
       }
     });
+    this.queue.on("error", (e) => this.toast.show(e.detail.message));
 
     // Coming back to the window: catch up at once instead of waiting for the next tick
     const catchUp = () => {
@@ -65,20 +47,26 @@ export class App {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) catchUp(); });
   }
 
+  /**
+   * Connects to the saved Kodi address, if there is one. RemoteApp calls this once its
+   * components listen, so they see the first "connecting" status. Only the first call counts.
+   */
   start(): void {
-    this.connectionView.restore(this.settings.get("kodi.host", ""), this.settings.get("kodi.port", "9090"));
+    if (this.#started) return;
+    this.#started = true;
+    const host = this.settings.get("kodi.host", "");
+    if (host) this.conn.connect(host, this.settings.get("kodi.port", "9090"));
   }
 
   async #onOpen(host: string, port: string): Promise<void> {
     this.settings.set("kodi.host", host);
     this.settings.set("kodi.port", port);
-    $("controls").classList.remove("disabled");
     try {
       const [ver, app] = await Promise.all([
         this.conn.call("JSONRPC.Version"),
         this.conn.call("Application.GetProperties", { properties: ["name", "version", "volume", "muted"] }),
       ]);
-      this.connectionView.showKodi(host, app, ver.version);
+      this.kodiInfo.set(host, app, ver.version);
       this.volume.update(app.volume, app.muted);
     } catch { /* status line just stays shorter */ }
     this.player.refresh();
@@ -87,7 +75,6 @@ export class App {
 
   #onClose(): void {
     this.#stopTimer();
-    $("controls").classList.add("disabled");
     this.player.reset();
     this.queue.reset();
   }

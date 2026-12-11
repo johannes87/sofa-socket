@@ -7,6 +7,7 @@
     "types": [],
     "module": "preserve",
     "moduleResolution": "bundler",
+    "jsx": "react-jsx",
     // Imports name the .ts file, so Node can run src/media.ts directly in the unit tests
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,

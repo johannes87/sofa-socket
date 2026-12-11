@@ -1,0 +1,27 @@
+import { useState } from "react";
+import { useModels } from "../react/models-context.tsx";
+
+/** "Send text": types into an on-screen keyboard that is open in Kodi. */
+export function SendText() {
+  const { remote, toast } = useModels();
+  const [text, setText] = useState("");
+
+  const send = async () => {
+    if (!text) return;
+    const r = await toast.run(() => remote.sendText(text));
+    if (r !== undefined) setText("");
+  };
+
+  return (
+    <section className="card">
+      <details>
+        <summary>Send text</summary>
+        <div className="row">
+          <input id="textIn" type="text" placeholder="When an on-screen keyboard is open in Kodi" autoComplete="off"
+            value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
+          <button id="textBtn" onClick={send}>Send</button>
+        </div>
+      </details>
+    </section>
+  );
+}

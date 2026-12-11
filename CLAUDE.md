@@ -11,13 +11,13 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
 
 - Talk to Kodi only via **JSON-RPC over WebSocket** (`ws://<host>:9090/jsonrpc`). Do not use Kodi's HTTP
   control or web interface (port 8080).
-- The code is TypeScript in `src/` (ES modules, imports name the `.ts` file). esbuild bundles
-  `src/main.ts` into **one classic script** `dist/kodi-remote.js` (`--format=iife`), which
-  `Kodi-Remote.html` loads with `<script src="kodi-remote.js"></script>`. The built page must keep
-  working when opened directly as a local file (`file://`) and inside the app. So: keep the IIFE
-  format, never `type="module"` in the HTML (blocked for `file://`), no framework, no runtime npm
-  dependencies, no CDN. Dev tools (TypeScript, esbuild) live in `package.json` with exact versions;
-  ask before adding another package.
+- The code is TypeScript and React (TSX) in `src/` (ES modules, imports name the `.ts`/`.tsx` file).
+  esbuild bundles `src/main.tsx`, React included, into **one classic script** `dist/kodi-remote.js`
+  (`--format=iife`), which `Kodi-Remote.html` loads with `<script src="kodi-remote.js"></script>`.
+  The built page must keep working when opened directly as a local file (`file://`) and inside the
+  app. So: keep the IIFE format, never `type="module"` in the HTML (blocked for `file://`), no CDN.
+  The only runtime dependencies are `react` and `react-dom`. All packages are pinned to exact
+  versions in `package.json`; ask before adding another package.
 - `dist/` and `node_modules/` are git-ignored build output; never edit or commit them.
 - Only use TypeScript syntax that Node can strip (`erasableSyntaxOnly`: no `enum`, `namespace` or
   constructor parameter properties), because `tests/test_media.mjs` imports `src/media.ts` directly.
@@ -30,17 +30,26 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
 - `media.ts` (`Media`): pure helpers without state or DOM. New pure logic goes here, with a unit test
   in `tests/test_media.mjs`. It may only import types, so Node can run it without a build.
 - `connection.ts` (`KodiConnection`): WebSocket, retries, timeouts, JSON-RPC. Events: `status`, `notification`.
-- `models/` (`Settings`, `Player`, `Volume`, `Queue`, `Remote`): state and Kodi commands, **no DOM access**.
-  They subscribe to Kodi notifications themselves and report changes as events: `KodiConnection`,
-  `Player`, `Volume` and `Queue` extend `Emitter<Events>` (`emitter.ts`, an `EventTarget`); they send
-  with `emit(...)`, others listen with `on(...)`. `Events` maps each event name to its `detail` type.
-- `views/` (`Toast`, `ConnectionView`, `NowPlayingView`, `VolumeView`, `RemoteView`, `LinkView`, `QueueView`):
-  the **only** code that touches the DOM. They render their model and turn clicks and keys into model calls.
-  Get elements with `$(id)` or `$(id, HTMLInputElement)` from `views/dom.ts`, which throws for a wrong
-  id, instead of `document.getElementById` with `!` or casts.
-- `app.ts` (`App`): creates and connects everything and runs the refresh timer. `main.ts` starts it.
-- One class per file. Private state uses `#fields`. Model commands throw on errors; views show them
-  via `toast.run(...)`. Use `import type` for imports that are only types.
+- `models/` (`Settings`, `Player`, `Volume`, `Queue`, `Remote`, `Toast`, `KodiInfo`): state and Kodi
+  commands, **no DOM access and no React**. They subscribe to Kodi notifications themselves and report
+  changes as events: `KodiConnection` and the models with state extend `Emitter<Events>` (`emitter.ts`,
+  an `EventTarget`); they send with `emit(...)`, others listen with `on(...)`, which returns an
+  unsubscribe function. `Events` maps each event name to its `detail` type.
+- `app.ts` (`App`): creates the models, wires them together and runs the refresh timer. No rendering.
+  `start()` connects to the saved address; `RemoteApp` calls it once all components listen.
+- `react/`: the bridge between models and components. `ModelsProvider`/`useModels()` give every
+  component the `App` (no passing models through props). `useModel(model)` re-renders a component
+  after each event of that model (via `useSyncExternalStore` on `Emitter.revision`).
+  `useRemoteActions()` holds the commands behind buttons and keyboard shortcuts.
+- `components/` (`RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`,
+  `PlayLink`, `QueuePanel`, `ToastLine`): the **only** code that renders. Function components with
+  hooks. Read model state while rendering; use `useEffect(() => model.on(...), [model])` for one-off
+  reactions to events. Keep the element IDs, `data-act`/`data-input` attributes and titles:
+  `tests/test_ui.py` relies on them.
+- `main.tsx` creates the `App` and renders `RemoteApp` into `<main id="root">`.
+- One class or component per file (small helper components may share a file). Private state uses
+  `#fields`. Model commands throw on errors; components show them via `toast.run(...)`. Use
+  `import type` for imports that are only types.
 - `tsconfig.json` has `strict: false` for now.
 
 ## macOS app (`macos/`)

@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react";
+import type { KodiItem } from "../kodi-types.ts";
+import { type Description, Media } from "../media.ts";
+import type { NowPlaying } from "../models/player.ts";
+import { useModels } from "../react/models-context.tsx";
+import { useModel } from "../react/use-model.ts";
+
+/** The queue card: Video/Music tabs, list with play/move/remove, refresh and clear. */
+export function QueuePanel() {
+  const { queue, player, toast } = useModels();
+  useModel(queue);
+  const tab = (playlistid: number, label: string) => (
+    <button data-pl={playlistid} className={queue.shown === playlistid ? "on" : undefined}
+      onClick={() => queue.show(playlistid)}>{label}</button>
+  );
+
+  return (
+    <section className="card">
+      <div className="qhead">
+        <h2>Queue</h2>
+        <div className="seg" id="qSeg">
+          {tab(Media.VIDEO, "Video")}
+          {tab(Media.MUSIC, "Music")}
+        </div>
+        <button id="qRefresh" className="small" title="Refresh queue"
+          onClick={() => { player.refresh(); queue.refresh({ force: true }); }}>↻</button>
+        <button id="qClear" className="small" title="Remove all items from this queue"
+          onClick={() => toast.run(() => queue.clear())}>Clear</button>
+      </div>
+      <QueueList />
+    </section>
+  );
+}
+
+type ListState = { items: KodiItem[]; current: number; music: boolean; now: NowPlaying | null };
+
+/**
+ * The list itself. It changes only on the queue's "change" event, which Queue fires only when
+ * something visible changed; switching tabs does not redraw it until the new items are there.
+ */
+function QueueList() {
+  const { queue, player, toast } = useModels();
+  const read = (): ListState => ({
+    items: queue.items, current: queue.currentIndex, music: queue.shown === Media.MUSIC, now: player.nowPlaying,
+  });
+  const [{ items, current, music, now }, setList] = useState(read);
+  useEffect(() => queue.on("change", () => setList(read())), [queue]);
+
+  const run = (fn: () => Promise<unknown>) => toast.run(fn);
+  const describe = (item: KodiItem, isCurrent: boolean): Description => {
+    // Kodi often only knows the real title once an item plays; use it for the current entry
+    if (isCurrent && !item.title && now && now.hasTitle) return now;
+    return Media.describe(item, music ? "audio" : "video");
+  };
+
+  return (
+    <>
+      <ul id="queue">
+        {items.map((it, i) => {
+          const isCurrent = i === current;
+          const { title, sub } = describe(it, isCurrent);
+          return (
+            <li key={`${i}:${it.file}`} className={isCurrent ? "current" : undefined}
+              title={isCurrent ? "Playing now" : "Click to play"} onClick={() => run(() => queue.play(i))}>
+              <span className="qnum">{isCurrent ? "▶" : String(i + 1)}</span>
+              <div className="qtext">
+                <div className="qtitle">{title}</div>
+                {sub && <div className="qsub">{sub}</div>}
+              </div>
+              <span className="qdur">{Media.fmtSeconds(it.duration || it.runtime)}</span>
+              {/* the playing item can't be moved or removed, and nothing can jump over it */}
+              <QueueButton label="↑" tip="Move up" disabled={i === 0 || isCurrent || i - 1 === current}
+                onClick={() => run(() => queue.move(i, i - 1))} />
+              <QueueButton label="↓" tip="Move down" disabled={i === items.length - 1 || isCurrent || i + 1 === current}
+                onClick={() => run(() => queue.move(i, i + 1))} />
+              <QueueButton label="✕" tip="Remove" disabled={isCurrent} onClick={() => run(() => queue.remove(i))} />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="qempty" id="qEmpty" style={{ display: items.length ? "none" : undefined }}>The queue is empty.</div>
+    </>
+  );
+}
+
+function QueueButton({ label, tip, disabled, onClick }: { label: string; tip: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button className="qbtn" title={tip} disabled={disabled} onClick={(e) => { e.stopPropagation(); onClick(); }}>{label}</button>
+  );
+}

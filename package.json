@@ -3,13 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --format=iife --target=es2022 --banner:js='\"use strict\";' --outfile=dist/kodi-remote.js --log-level=warning && cp src/Kodi-Remote.html dist/Kodi-Remote.html",
+    "build": "esbuild src/main.tsx --bundle --format=iife --target=es2022 --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --banner:js='\"use strict\";' --outfile=dist/kodi-remote.js --log-level=warning && cp src/Kodi-Remote.html dist/Kodi-Remote.html",
     "typecheck": "tsc -p .",
     "test": "node --test tests/test_media.mjs",
     "test:ui": "python3 tests/test_ui.py"
   },
   "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
