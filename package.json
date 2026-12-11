@@ -5,12 +5,15 @@
   "scripts": {
     "build": "esbuild src/main.tsx --bundle --format=iife --target=es2022 --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --banner:js='\"use strict\";' --outfile=dist/kodi-remote.js --log-level=warning && cp src/Kodi-Remote.html dist/Kodi-Remote.html",
     "typecheck": "tsc -p .",
+    "lint": "biome lint",
     "test": "node --test tests/test_media.mjs",
     "test:ui": "python3 tests/test_ui.py"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
   },

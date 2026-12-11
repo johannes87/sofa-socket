@@ -16,6 +16,15 @@ from mock_kodi import MockKodi  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = (ROOT / "dist" / "Kodi-Remote.html").as_uri()
 SHOTS = ROOT / "tests" / "screenshots"
+AXE = ROOT / "node_modules" / "axe-core" / "axe.min.js"
+
+# axe-core rules that are known to fail and not fixed yet. They are reported but do not fail the
+# test; remove a rule from here once it passes.
+KNOWN_A11Y_VIOLATIONS = {
+    "color-contrast",     # white text on the accent blue: 2.97:1, needs 4.5:1
+    "label",              # the volume slider has no accessible name
+    "label-title-only",   # the port field is labelled only by its title
+}
 
 failures = []
 
@@ -201,11 +210,40 @@ async def test_disconnect_and_reconnect(browser):
         await pg.close()
 
 
+async def a11y_violations(pg):
+    """Runs axe-core on the page; returns {rule id: description of the failing elements}."""
+    await pg.add_script_tag(path=str(AXE))
+    result = await pg.evaluate("() => axe.run(document, { resultTypes: ['violations'] })")
+    return {v["id"]: f"{v['help']}: " + ", ".join(" ".join(n["target"]) for n in v["nodes"])
+            for v in result["violations"]}
+
+
+async def test_accessibility(browser):
+    """axe-core finds no accessibility problems beyond the known ones, disconnected and connected."""
+    kodi = MockKodi()
+    for name in ("One", "Two", "Three"):
+        kodi.playlists[1].append(MockKodi.make_item(f"/m/{name}.mkv", name))
+    kodi.active = (1, 1)
+    async with kodi.serve():
+        pg = await browser.new_page(viewport={"width": 460, "height": 1300})
+        for state in ("disconnected", "connected"):
+            if state == "connected":
+                await connect(pg)
+            else:
+                await pg.goto(PAGE)
+            found = await a11y_violations(pg)
+            for rule in sorted(found.keys() & KNOWN_A11Y_VIOLATIONS):
+                print(f"     known ({state}): {rule}: {found[rule]}")
+            new = {rule: text for rule, text in found.items() if rule not in KNOWN_A11Y_VIOLATIONS}
+            check(f"no new accessibility violations ({state})", not new, "; ".join(f"{r}: {t}" for r, t in new.items()))
+        await pg.close()
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         for test in (test_connect_and_controls, test_typing_does_not_use_partial_address, test_queue,
-                     test_queue_background_refresh, test_disconnect_and_reconnect):
+                     test_queue_background_refresh, test_disconnect_and_reconnect, test_accessibility):
             print(f"\n{test.__name__}")
             await test(browser)
         await browser.close()

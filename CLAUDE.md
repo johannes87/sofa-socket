@@ -76,9 +76,12 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
 
 1. Run the type check and the tests (after `npm ci` if `node_modules/` is missing):
    - `npm run typecheck` must report no errors (TypeScript 7; VS Code checks with its own TypeScript 6).
+   - `npm run lint` (Biome, same rules as the editor via `biome.jsonc`) must report no errors. Rules
+     set to `"warn"` there are known findings waiting to be fixed; don't add new ones.
    - `npm test` (unit tests for `Media`)
    - `npm run test:ui` (builds first; needs `pip install websockets playwright` and
-     `python3 -m playwright install chromium`)
+     `python3 -m playwright install chromium`). It includes an accessibility check with axe-core;
+     `KNOWN_A11Y_VIOLATIONS` in `tests/test_ui.py` lists rules that still fail. Don't add to it.
 2. If a file that goes into the app changed (anything in `src/` or `macos/`), run
    `./build.sh --install` so the installed app matches the repo, then tell the user to restart it (Cmd+Q, open again).
 3. When the change uses a new Kodi JSON-RPC method or notification, extend `tests/mock_kodi.py` so it

@@ -1,0 +1,25 @@
+{
+  // Linting for src/ and tests/, used by the Biome extension in VS Code and by `npm run lint`.
+  // Only the linter: the code is not formatted with Biome.
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["src/**", "tests/**"] },
+  "formatter": { "enabled": false },
+  "css": { "parser": { "cssModules": true } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      // Known findings that are not fixed yet. They show as warnings until then;
+      // remove each line once its rule passes, so it is an error again.
+      "a11y": {
+        "useButtonType": "warn",
+        "useKeyWithClickEvents": "warn",
+        "noStaticElementInteractions": "warn",
+        "useSemanticElements": "warn"
+      },
+      "correctness": { "useExhaustiveDependencies": "warn" },
+      "suspicious": { "noArrayIndexKey": "warn" }
+    }
+  }
+}
