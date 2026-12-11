@@ -16,6 +16,7 @@ cp macos/KodiRemote        "$APP/Contents/MacOS/KodiRemote"
 cp macos/main.js           "$APP/Contents/Resources/main.js"
 cp macos/AppIcon.icns      "$APP/Contents/Resources/AppIcon.icns"
 cp src/Kodi-Remote.html    "$APP/Contents/Resources/Kodi-Remote.html"
+cp src/kodi-remote.js      "$APP/Contents/Resources/kodi-remote.js"
 chmod 755 "$APP/Contents/MacOS/KodiRemote"
 
 echo "Built $APP"

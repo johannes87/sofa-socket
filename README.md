@@ -16,7 +16,8 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 
 | Path | What it is |
 |---|---|
-| `src/Kodi-Remote.html` | The whole remote: UI and JSON-RPC client in one HTML file. It also works opened directly in a browser. |
+| `src/Kodi-Remote.html` | The remote's markup and styles. It also works opened directly in a browser. |
+| `src/kodi-remote.js` | The remote's script (UI logic and JSON-RPC client), loaded by the HTML file as a classic script. |
 | `macos/main.js` | JXA script that opens a native window with WebKit, builds the menu and stores settings. |
 | `macos/KodiRemote` | The bundle's executable: starts `main.js` with `osascript`. |
 | `macos/Info.plist` | Bundle metadata (name, identifier, icon, local network usage text). |
@@ -26,9 +27,10 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 | `tests/test_media.mjs` | Unit tests for the pure helpers (`Media`), run with Node. |
 | `tests/test_ui.py` | UI tests that run the page in headless Chromium against the simulated Kodi. |
 
-## Code structure (`src/Kodi-Remote.html`)
+## Code structure (`src/kodi-remote.js`)
 
-The script is one file, split into layers. Only the views touch the DOM.
+The page is one HTML file plus one classic script file: no build step, no ES modules (they are
+blocked for `file://` pages), no CDN. The script is split into layers. Only the views touch the DOM.
 
 | Layer | Classes | Job |
 |---|---|---|

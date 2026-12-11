@@ -1,13 +1,13 @@
-// Unit tests for the pure helpers (Media) in src/Kodi-Remote.html. No browser needed:
+// Unit tests for the pure helpers (Media) in src/kodi-remote.js. No browser needed:
 //     node --test tests/test_media.mjs
 // The code between the "// <media>" and "// </media>" marker lines is loaded and run in Node.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const html = readFileSync(new URL("../src/Kodi-Remote.html", import.meta.url), "utf8");
-const code = html.match(/\/\/ <media>\n([\s\S]*?)\n\s*\/\/ <\/media>/)?.[1];
-assert.ok(code, "media markers not found in src/Kodi-Remote.html");
+const source = readFileSync(new URL("../src/kodi-remote.js", import.meta.url), "utf8");
+const code = source.match(/\/\/ <media>\n([\s\S]*?)\n\s*\/\/ <\/media>/)?.[1];
+assert.ok(code, "media markers not found in src/kodi-remote.js");
 const Media = new Function(`${code}\nreturn Media;`)();
 
 test("fmtTime", () => {

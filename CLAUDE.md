@@ -11,12 +11,14 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
 
 - Talk to Kodi only via **JSON-RPC over WebSocket** (`ws://<host>:9090/jsonrpc`). Do not use Kodi's HTTP
   control or web interface (port 8080).
-- `src/Kodi-Remote.html` must keep working when opened directly as a local file (`file://`) and inside
-  the app. So: no build step, no framework, no ES modules (`import`/`export` are blocked for `file://`
-  in Chrome/Firefox), no CDN dependencies. Everything stays in this one file.
+- The remote is `src/Kodi-Remote.html` (markup and CSS) plus one classic script, `src/kodi-remote.js`,
+  loaded with `<script src="kodi-remote.js"></script>`. It must keep working when opened directly as a
+  local file (`file://`) and inside the app. So: no build step, no framework, no ES modules
+  (`import`/`export` and `type="module"` are blocked for `file://` in Chrome/Firefox), no CDN
+  dependencies. Don't split the script into more files.
 - Don't suggest hosting the page on a website: an HTTPS page may not open `ws://` connections to the LAN.
 
-## Architecture of the script (keep it this way)
+## Architecture of `src/kodi-remote.js` (keep it this way)
 
 - `Media`: pure helpers without state or DOM. Keep them between the `// <media>` and `// </media>`
   markers. `tests/test_media.mjs` loads that code. New pure logic goes here, with a unit test.
@@ -43,7 +45,7 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
 1. Run the tests:
    - `node --test tests/test_media.mjs`
    - `python3 tests/test_ui.py` (needs `pip install websockets playwright` and `python3 -m playwright install chromium`)
-2. If a file that goes into the app changed (`src/Kodi-Remote.html` or anything in `macos/`), run
+2. If a file that goes into the app changed (anything in `src/` or `macos/`), run
    `./build.sh --install` so the installed app matches the repo, then tell the user to restart it (Cmd+Q, open again).
 3. When the change uses a new Kodi JSON-RPC method or notification, extend `tests/mock_kodi.py` so it
    behaves like Kodi, and add a check to `tests/test_ui.py`.
