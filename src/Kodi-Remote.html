@@ -295,26 +295,128 @@
     $("statusText").textContent = text;
   }
 
-  // ---------- JSON-RPC over WebSocket ----------
-  let ws = null;
-  let nextId = 1;
-  const pending = new Map();
-  let wantConnected = false;
-  let reconnectTimer = null;
-  let connectTimeout = null;
-  let target = null; // { host, port } of the last connection the user started
+  // ---------- KodiConnection: JSON-RPC over WebSocket ----------
+  /**
+   * Owns the WebSocket to Kodi: connecting, retrying, timeouts and matching
+   * JSON-RPC responses to their requests. Knows nothing about the UI.
+   *
+   * Events (CustomEvent, data in event.detail):
+   *   "status"       { state, host, port }  state: "connecting" | "open" | "retrying" | "closed" | "invalid"
+   *   "notification" { method, params }     messages Kodi sends on its own (Player.OnPlay, …)
+   */
+  class KodiConnection extends EventTarget {
+    static CALL_TIMEOUT_MS = 8000;
+    static CONNECT_TIMEOUT_MS = 6000;   // give up a hanging attempt (e.g. wrong IP)
+    static RETRY_MS = 5000;
 
-  function call(method, params) {
-    return new Promise((resolve, reject) => {
-      if (!ws || ws.readyState !== WebSocket.OPEN) { reject(new Error("Nicht verbunden")); return; }
-      const id = nextId++;
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error("Timeout: " + method)); }, 8000);
-      pending.set(id, { resolve, reject, timer, method });
-      const msg = { jsonrpc: "2.0", method, id };
-      if (params !== undefined) msg.params = params;
-      ws.send(JSON.stringify(msg));
-    });
+    #ws = null;
+    #nextId = 1;
+    #pending = new Map();      // request id → { resolve, reject, timer, method }
+    #target = null;            // { host, port } of the last connection the user started
+    #wanted = false;           // true from connect() until disconnect()
+    #retryTimer = null;
+    #connectTimer = null;
+
+    get isOpen() { return this.#ws !== null && this.#ws.readyState === WebSocket.OPEN; }
+    /** True while connected or trying to connect, including the pauses between retries. */
+    get isActive() { return this.#wanted; }
+
+    /** Connects to host:port. Automatic retries reuse this address. */
+    connect(host, port) {
+      this.#target = { host, port };
+      this.#open();
+    }
+
+    disconnect() {
+      this.#wanted = false;
+      clearTimeout(this.#retryTimer);
+      clearTimeout(this.#connectTimer);
+      if (this.#ws) this.#ws.close();     // onclose then reports "closed"
+      else this.#emitStatus("closed");
+    }
+
+    /** Sends a JSON-RPC request. Resolves with the result; rejects on a Kodi error, timeout or lost connection. */
+    call(method, params) {
+      return new Promise((resolve, reject) => {
+        if (!this.isOpen) { reject(new Error("Not connected")); return; }
+        const id = this.#nextId++;
+        const timer = setTimeout(() => {
+          this.#pending.delete(id);
+          reject(new Error("Timeout: " + method));
+        }, KodiConnection.CALL_TIMEOUT_MS);
+        this.#pending.set(id, { resolve, reject, timer, method });
+        const msg = { jsonrpc: "2.0", method, id };
+        if (params !== undefined) msg.params = params;
+        this.#ws.send(JSON.stringify(msg));
+      });
+    }
+
+    #open() {
+      const { host, port } = this.#target;
+      this.#wanted = true;
+      clearTimeout(this.#retryTimer);
+      clearTimeout(this.#connectTimer);
+      if (this.#ws) { this.#ws.onclose = null; this.#ws.close(); this.#ws = null; }
+      this.#emitStatus("connecting");
+
+      let sock;
+      try { sock = new WebSocket(`ws://${host}:${port}/jsonrpc`); }
+      catch { this.#wanted = false; this.#emitStatus("invalid"); return; }
+      this.#ws = sock;
+      this.#connectTimer = setTimeout(() => {
+        if (sock.readyState === WebSocket.CONNECTING) sock.close();
+      }, KodiConnection.CONNECT_TIMEOUT_MS);
+
+      sock.onopen = () => {
+        clearTimeout(this.#connectTimer);
+        this.#emitStatus("open");
+      };
+      sock.onmessage = (ev) => this.#handleMessage(ev.data);
+      sock.onclose = () => {
+        if (this.#ws !== sock) return;     // an older socket we already replaced
+        clearTimeout(this.#connectTimer);
+        this.#ws = null;
+        this.#failPending();
+        if (this.#wanted) {
+          this.#retryTimer = setTimeout(() => this.#open(), KodiConnection.RETRY_MS);
+          this.#emitStatus("retrying");
+        } else {
+          this.#emitStatus("closed");
+        }
+      };
+    }
+
+    #handleMessage(data) {
+      let msg;
+      try { msg = JSON.parse(data); } catch { return; }
+      for (const m of Array.isArray(msg) ? msg : [msg]) {
+        if (m.id !== undefined && this.#pending.has(m.id)) {
+          const p = this.#pending.get(m.id);
+          this.#pending.delete(m.id);
+          clearTimeout(p.timer);
+          if (m.error) {
+            const detail = m.error.data && m.error.data.message ? ` (${m.error.data.message})` : "";
+            p.reject(new Error(`${p.method}: ${m.error.message}${detail}`));
+          } else {
+            p.resolve(m.result);
+          }
+        } else if (m.method) {
+          this.#emit("notification", { method: m.method, params: m.params || {} });
+        }
+      }
+    }
+
+    #failPending() {
+      for (const [, p] of this.#pending) { clearTimeout(p.timer); p.reject(new Error("Connection closed")); }
+      this.#pending.clear();
+    }
+
+    #emitStatus(state) { this.#emit("status", { state, ...this.#target }); }
+    #emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
   }
+
+  const conn = new KodiConnection();
+  const call = (method, params) => conn.call(method, params);
 
   // Call from the UI: show errors instead of swallowing them
   async function act(method, params) {
@@ -322,29 +424,46 @@
     catch (e) { toast(e.message); return undefined; }
   }
 
-  function failPending() {
-    for (const [, p] of pending) { clearTimeout(p.timer); p.reject(new Error("Connection closed")); }
-    pending.clear();
+  conn.addEventListener("notification", (e) => onNotification(e.detail.method, e.detail.params));
+  conn.addEventListener("status", (e) => {
+    const { state, host, port } = e.detail;
+    updateConnectBtn();
+    switch (state) {
+      case "connecting": setStatus("warn", `Connecting to ${host}:${port} …`); break;
+      case "invalid":    setStatus("err", "Invalid address"); break;
+      case "open":       onConnected(host, port); break;
+      case "retrying":
+        onDisconnected();
+        setStatus("err", `Cannot reach ${host}:${port}. Retrying in 5 s … (Remote control allowed in Kodi? Same network?)`);
+        break;
+      case "closed":
+        onDisconnected();
+        setStatus("", "Disconnected");
+        break;
+    }
+  });
+
+  async function onConnected(host, port) {
+    store.set("kodi.host", host);
+    store.set("kodi.port", port);
+    setStatus("ok", `Connected to ${host}`);
+    setControls(true);
+    try {
+      const [ver, app] = await Promise.all([
+        call("JSONRPC.Version"),
+        call("Application.GetProperties", { properties: ["name", "version", "volume", "muted"] }),
+      ]);
+      const v = app.version || {};
+      setStatus("ok", `Connected to ${app.name || "Kodi"} ${v.major ?? ""}${v.minor !== undefined ? "." + v.minor : ""} at ${host} (API ${ver.version.major}.${ver.version.minor})`);
+      showVolume(app.volume, app.muted);
+    } catch { /* status line just stays shorter */ }
+    refreshPlayer();
+    startPolling();
   }
 
-  function handleMessage(data) {
-    let msg;
-    try { msg = JSON.parse(data); } catch { return; }
-    for (const m of Array.isArray(msg) ? msg : [msg]) {
-      if (m.id !== undefined && pending.has(m.id)) {
-        const p = pending.get(m.id);
-        pending.delete(m.id);
-        clearTimeout(p.timer);
-        if (m.error) {
-          const detail = m.error.data && m.error.data.message ? ` (${m.error.data.message})` : "";
-          p.reject(new Error(`${p.method}: ${m.error.message}${detail}`));
-        } else {
-          p.resolve(m.result);
-        }
-      } else if (m.method) {
-        onNotification(m.method, m.params || {});
-      }
-    }
+  function onDisconnected() {
+    stopPolling();
+    setControls(false);
   }
 
   // Start a new connection using the values from the input fields
@@ -352,76 +471,12 @@
     const host = $("host").value.trim().replace(/^wss?:\/\//, "").replace(/\/.*$/, "");
     const port = $("port").value.trim() || "9090";
     if (!host) { setStatus("err", "Please enter the IP address of your Kodi"); $("host").focus(); return; }
-    target = { host, port };
-    open();
-  }
-
-  // Connects to `target`; automatic retries do not re-read the fields,
-  // so a half-typed address is never used.
-  function open() {
-    const { host, port } = target;
-    wantConnected = true;
-    clearTimeout(reconnectTimer);
-    clearTimeout(connectTimeout);
-    updateConnectBtn();
-    if (ws) { ws.onclose = null; ws.close(); ws = null; }
-    setStatus("warn", `Connecting to ${host}:${port} …`);
-
-    let sock;
-    try { sock = new WebSocket(`ws://${host}:${port}/jsonrpc`); }
-    catch { setStatus("err", "Invalid address"); wantConnected = false; updateConnectBtn(); return; }
-    ws = sock;
-
-    // If connecting hangs (e.g. wrong IP), give up after 6 s
-    connectTimeout = setTimeout(() => { if (sock.readyState === WebSocket.CONNECTING) sock.close(); }, 6000);
-
-    sock.onopen = async () => {
-      clearTimeout(connectTimeout);
-      store.set("kodi.host", host);
-      store.set("kodi.port", port);
-      setStatus("ok", `Connected to ${host}`);
-      setControls(true);
-      try {
-        const [ver, app] = await Promise.all([
-          call("JSONRPC.Version"),
-          call("Application.GetProperties", { properties: ["name", "version", "volume", "muted"] }),
-        ]);
-        const v = app.version || {};
-        setStatus("ok", `Connected to ${app.name || "Kodi"} ${v.major ?? ""}${v.minor !== undefined ? "." + v.minor : ""} at ${host} (API ${ver.version.major}.${ver.version.minor})`);
-        showVolume(app.volume, app.muted);
-      } catch { /* status line just stays shorter */ }
-      refreshPlayer();
-      startPolling();
-    };
-    sock.onmessage = (ev) => handleMessage(ev.data);
-    sock.onclose = () => {
-      if (ws !== sock) return;
-      clearTimeout(connectTimeout);
-      ws = null;
-      stopPolling();
-      failPending();
-      setControls(false);
-      if (wantConnected) {
-        setStatus("err", `Cannot reach ${host}:${port}. Retrying in 5 s … (Remote control allowed in Kodi? Same network?)`);
-        reconnectTimer = setTimeout(open, 5000);
-      } else {
-        setStatus("", "Disconnected");
-      }
-      updateConnectBtn();
-    };
-  }
-
-  function disconnect() {
-    wantConnected = false;
-    clearTimeout(reconnectTimer);
-    clearTimeout(connectTimeout);
-    if (ws) ws.close(); else setStatus("", "Disconnected");
-    updateConnectBtn();
+    conn.connect(host, port);
   }
 
   function updateConnectBtn() {
-    $("connectBtn").textContent = wantConnected ? "Disconnect" : "Connect";
-    $("connectBtn").classList.toggle("primary", !wantConnected);
+    $("connectBtn").textContent = conn.isActive ? "Disconnect" : "Connect";
+    $("connectBtn").classList.toggle("primary", !conn.isActive);
   }
   function setControls(on) {
     $("controls").classList.toggle("disabled", !on);
@@ -646,7 +701,7 @@
 
   // quiet: background refresh, errors are not shown (the next run tries again)
   async function refreshQueue({ quiet = false } = {}) {
-    if (!ws || ws.readyState !== WebSocket.OPEN) { renderQueue([]); return; }
+    if (!conn.isOpen) { renderQueue([]); return; }
     const playlistid = shownPlaylist;
     try {
       const res = await call("Playlist.GetItems", {
@@ -732,7 +787,7 @@
 
   // Coming back to the window: catch up at once instead of waiting for the next poll
   function catchUp() {
-    if (ws && ws.readyState === WebSocket.OPEN) { refreshPlayer(); refreshQueue({ quiet: true }); }
+    if (conn.isOpen) { refreshPlayer(); refreshQueue({ quiet: true }); }
   }
   window.addEventListener("focus", catchUp);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) catchUp(); });
@@ -744,13 +799,12 @@
   });
 
   // Connect
-  $("connectBtn").addEventListener("click", () => (wantConnected ? disconnect() : connect()));
+  $("connectBtn").addEventListener("click", () => (conn.isActive ? conn.disconnect() : connect()));
   $("host").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
   for (const id of ["host", "port"]) {
     $(id).addEventListener("input", () => {
-      const connected = ws && ws.readyState === WebSocket.OPEN;
-      if (wantConnected && !connected) {
-        disconnect();
+      if (conn.isActive && !conn.isOpen) {
+        conn.disconnect();
         setStatus("", "Address changed – press Enter or “Connect” to connect");
       }
     });
@@ -770,7 +824,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.matches("input[type=text], input[type=number]")) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    if (!conn.isOpen) return;
     const fn = keymap[e.key] || keymap[e.key.toLowerCase()];
     if (fn) { e.preventDefault(); fn(); }
   });
