@@ -1,0 +1,5 @@
+# Commits that only reformatted code. git blame skips them with:
+#     git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the code with Biome at 80 columns
+3aacb61a727acfbf0aa32cc98a5fec351a5cfa77
