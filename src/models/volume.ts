@@ -6,7 +6,7 @@ import { Emitter } from "../emitter.ts";
  * Events: "change" whenever volume or muted changed.
  */
 export class Volume extends Emitter<{ change: undefined }> {
-  volume: number | null = null;    // null until Kodi reported it
+  volume: number | null = null; // null until Kodi reported it
   muted: boolean | null = null;
   #conn: KodiConnection;
 
@@ -15,7 +15,8 @@ export class Volume extends Emitter<{ change: undefined }> {
     this.#conn = conn;
     conn.on("notification", (e) => {
       const { method, params } = e.detail;
-      if (method === "Application.OnVolumeChanged" && params.data) this.update(params.data.volume, params.data.muted);
+      if (method === "Application.OnVolumeChanged" && params.data)
+        this.update(params.data.volume, params.data.muted);
     });
   }
 
@@ -30,8 +31,16 @@ export class Volume extends Emitter<{ change: undefined }> {
   }
 
   /** volume: 0…100 */
-  set(volume: number) { return this.#conn.call("Application.SetVolume", { volume }); }
-  up() { return this.#conn.call("Application.SetVolume", { volume: "increment" }); }
-  down() { return this.#conn.call("Application.SetVolume", { volume: "decrement" }); }
-  toggleMute() { return this.#conn.call("Application.SetMute", { mute: "toggle" }); }
+  set(volume: number) {
+    return this.#conn.call("Application.SetVolume", { volume });
+  }
+  up() {
+    return this.#conn.call("Application.SetVolume", { volume: "increment" });
+  }
+  down() {
+    return this.#conn.call("Application.SetVolume", { volume: "decrement" });
+  }
+  toggleMute() {
+    return this.#conn.call("Application.SetMute", { mute: "toggle" });
+  }
 }

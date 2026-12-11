@@ -1,18 +1,51 @@
-.title { font-size: 17px; margin: 0 0 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-
-.host { flex: 1; }
-.port { width: 76px; }
-
-button.primary {
-  background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600;
-  &:hover { background: var(--accent-hover); }
+.title {
+  font-size: 17px;
+  margin: 0 0 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.status { margin-top: 10px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.host {
+  flex: 1;
+}
+.port {
+  width: 76px;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  &:hover {
+    background: var(--accent-hover);
+  }
+}
+
+.status {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
 
 .dot {
-  width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none;
-  &.ok { background: var(--ok); }
-  &.warn { background: var(--warn); }
-  &.err { background: var(--err); }
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+  &.ok {
+    background: var(--ok);
+  }
+  &.warn {
+    background: var(--warn);
+  }
+  &.err {
+    background: var(--err);
+  }
 }

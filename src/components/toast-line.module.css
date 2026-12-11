@@ -1,1 +1,6 @@
-.toast { min-height: 18px; font-size: 13px; color: var(--err); text-align: center; }
+.toast {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--err);
+  text-align: center;
+}

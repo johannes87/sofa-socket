@@ -16,11 +16,15 @@ export function RemoteApp() {
   const [enabled, setEnabled] = useState(false);
   useKeyboardShortcuts();
 
-  useEffect(() => app.conn.on("status", (e) => {
-    const { state } = e.detail;
-    if (state === "open") setEnabled(true);
-    else if (state === "retrying" || state === "closed") setEnabled(false);
-  }), [app]);
+  useEffect(
+    () =>
+      app.conn.on("status", (e) => {
+        const { state } = e.detail;
+        if (state === "open") setEnabled(true);
+        else if (state === "retrying" || state === "closed") setEnabled(false);
+      }),
+    [app],
+  );
 
   // Effects of child components run first, so every component already listens when this connects
   useEffect(() => app.start(), [app]);
@@ -29,7 +33,12 @@ export function RemoteApp() {
     <>
       <ConnectionPanel />
       {/* A disabled fieldset disables every button and field in it */}
-      <fieldset id="controls" aria-label="Controls" disabled={!enabled} className={styles.controls}>
+      <fieldset
+        id="controls"
+        aria-label="Controls"
+        disabled={!enabled}
+        className={styles.controls}
+      >
         <div className={styles.stack}>
           <NowPlaying />
           <RemotePad />

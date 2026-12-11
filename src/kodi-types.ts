@@ -1,6 +1,11 @@
 // Kodi's JSON-RPC data: only the parts this remote reads.
 
-export type KodiTime = { hours: number; minutes: number; seconds: number; milliseconds?: number };
+export type KodiTime = {
+  hours: number;
+  minutes: number;
+  seconds: number;
+  milliseconds?: number;
+};
 
 export type PlayerType = "video" | "audio" | "picture";
 
@@ -10,7 +15,7 @@ export type PlayerType = "video" | "audio" | "picture";
  */
 export interface KodiItem {
   label?: string;
-  type?: string;        // "episode" | "movie" | "song" | "channel" | "unknown" | …
+  type?: string; // "episode" | "movie" | "song" | "channel" | "unknown" | …
   title?: string;
   file?: string;
   artist?: string[];
@@ -20,8 +25,8 @@ export interface KodiItem {
   episode?: number;
   year?: number;
   channel?: string;
-  duration?: number;    // seconds
-  runtime?: number;     // seconds
+  duration?: number; // seconds
+  runtime?: number; // seconds
 }
 
 export type JsonRpcVersion = { major: number; minor: number; patch: number };
@@ -38,7 +43,11 @@ export interface ApplicationProperties {
 }
 
 /** One entry of Player.GetActivePlayers */
-export type ActivePlayer = { playerid: number; playertype?: string; type: PlayerType };
+export type ActivePlayer = {
+  playerid: number;
+  playertype?: string;
+  type: PlayerType;
+};
 
 /** Player.GetItem */
 export type PlayerItemResult = { item: KodiItem };
@@ -47,14 +56,17 @@ export type PlayerItemResult = { item: KodiItem };
 export interface PlayerProperties {
   time?: KodiTime;
   totaltime?: KodiTime;
-  percentage?: number;    // 0…100
-  speed?: number;         // 0 while paused
-  playlistid?: number;    // -1 if the item is not from a queue
+  percentage?: number; // 0…100
+  speed?: number; // 0 while paused
+  playlistid?: number; // -1 if the item is not from a queue
   position?: number;
 }
 
 /** Playlist.GetItems */
-export type PlaylistItemsResult = { items?: KodiItem[]; limits: { start: number; end: number; total: number } };
+export type PlaylistItemsResult = {
+  items?: KodiItem[];
+  limits: { start: number; end: number; total: number };
+};
 
 /**
  * Result types of the methods whose answers the remote reads; KodiConnection.call() returns them.
@@ -73,7 +85,10 @@ export type KodiResults = {
  * A message Kodi sends on its own, e.g. Player.OnPlay. The fields of data depend on the method,
  * e.g. { volume, muted } for Application.OnVolumeChanged; check their types before using them.
  */
-export type KodiNotification = { method: string; params: { data?: Record<string, unknown>; sender?: string } };
+export type KodiNotification = {
+  method: string;
+  params: { data?: Record<string, unknown>; sender?: string };
+};
 
 /** Anything Kodi sends over the socket: a response (id, result or error) or a notification. */
 export interface KodiMessage {

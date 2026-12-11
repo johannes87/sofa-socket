@@ -11,9 +11,13 @@
   /* Accent and states */
   --accent: #3d9be9;
   --accent-hover: #2f8ad6;
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);   /* e.g. the playing queue row */
-  --on-accent: var(--bg);                                               /* text on accent backgrounds: 6.2:1 */
-  --hover: #2f343d;                                                     /* hovered button */
+  --accent-soft: color-mix(
+    in srgb,
+    var(--accent) 16%,
+    transparent
+  ); /* e.g. the playing queue row */
+  --on-accent: var(--bg); /* text on accent backgrounds: 6.2:1 */
+  --hover: #2f343d; /* hovered button */
   --ok: #3ecf8e;
   --warn: #f0b429;
   --err: #ef5350;

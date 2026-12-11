@@ -1,49 +1,137 @@
 .head {
-  display: flex; align-items: center; gap: 8px;
-  h2 { font-size: 15px; margin: 0; font-weight: 600; flex: 1; }
-  .small { padding: 5px 10px; font-size: 13px; }
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  h2 {
+    font-size: 15px;
+    margin: 0;
+    font-weight: 600;
+    flex: 1;
+  }
+  .small {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
 }
 
 /* Video / Music tabs */
 .seg {
-  display: inline-flex; background: var(--panel2); border: 1px solid var(--line);
-  border-radius: var(--radius-field); overflow: hidden;
+  display: inline-flex;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  overflow: hidden;
   button {
-    border: 0; border-radius: 0; padding: 5px 10px; font-size: 13px; background: transparent; color: var(--muted);
-    &[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+    border: 0;
+    border-radius: 0;
+    padding: 5px 10px;
+    font-size: 13px;
+    background: transparent;
+    color: var(--muted);
+    &[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
   }
 }
 
 /* Number, title and duration: one button that plays the item. Looks like plain row content. */
 .play {
-  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
-  padding: 7px 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left;
-  &:hover { background: none; }
-  &:active { transform: none; }
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  &:hover {
+    background: none;
+  }
+  &:active {
+    transform: none;
+  }
 }
 
-.num { width: 22px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
-.text { flex: 1; min-width: 0; }
-.title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.duration { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.num {
+  width: 22px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.title {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.duration {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
 
 /* Move up / down / remove: visible while the row is hovered or has keyboard focus */
 .button {
-  padding: 2px 7px; font-size: 12px; flex: none; opacity: 0;
-  &:disabled { visibility: hidden; }
+  padding: 2px 7px;
+  font-size: 12px;
+  flex: none;
+  opacity: 0;
+  &:disabled {
+    visibility: hidden;
+  }
 }
 
 /* The list; state-dependent styles of the row parts come after the parts themselves. */
 .list {
-  list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
   li {
-    display: flex; align-items: center; gap: 8px; padding: 0 6px; border-radius: var(--radius-row);
-    &:hover { background: var(--panel2); }
-    &[aria-current="true"] { background: var(--accent-soft); }
-    &[aria-current="true"] .num { color: var(--accent); }
-    &:hover .button, &:focus-within .button { opacity: 1; }
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px;
+    border-radius: var(--radius-row);
+    &:hover {
+      background: var(--panel2);
+    }
+    &[aria-current="true"] {
+      background: var(--accent-soft);
+    }
+    &[aria-current="true"] .num {
+      color: var(--accent);
+    }
+    &:hover .button,
+    &:focus-within .button {
+      opacity: 1;
+    }
   }
 }
 
-.empty { color: var(--muted); font-size: 13px; padding: 8px 2px 0; }
+.empty {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 8px 2px 0;
+}

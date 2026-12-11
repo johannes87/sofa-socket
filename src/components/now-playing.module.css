@@ -1,18 +1,47 @@
-.title { font-weight: 600; font-size: 16px; min-height: 22px; overflow-wrap: anywhere; }
-.sub { color: var(--muted); font-size: 13px; min-height: 18px; overflow-wrap: anywhere; }
+.title {
+  font-weight: 600;
+  font-size: 16px;
+  min-height: 22px;
+  overflow-wrap: anywhere;
+}
+.sub {
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 18px;
+  overflow-wrap: anywhere;
+}
 
 .progress {
-  margin-top: 12px; height: 8px; background: var(--panel2); border-radius: var(--radius-small);
-  cursor: pointer; position: relative;
-  > div { height: 100%; width: 0; background: var(--accent); border-radius: var(--radius-small); }
+  margin-top: 12px;
+  height: 8px;
+  background: var(--panel2);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+  position: relative;
+  > div {
+    height: 100%;
+    width: 0;
+    background: var(--accent);
+    border-radius: var(--radius-small);
+  }
 }
 
 .times {
-  display: flex; justify-content: space-between; margin-top: 5px;
-  font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .transport {
-  display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px;
-  button { padding: 10px 0; font-size: 17px; }
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+  button {
+    padding: 10px 0;
+    font-size: 17px;
+  }
 }

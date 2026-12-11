@@ -1,10 +1,22 @@
 {
-  // Linting for src/ and tests/, used by the Biome extension in VS Code and by `npm run lint`.
-  // Only the linter: the code is not formatted with Biome.
+  // Linting and formatting for src/ and tests/, used by the Biome extension in VS Code and by
+  // `npm run lint` (checks both) and `npm run format` (formats the files).
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": { "includes": ["src/**", "tests/**"] },
-  "formatter": { "enabled": false },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 80
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
   "css": { "parser": { "cssModules": true } },
   "linter": {
     "enabled": true,

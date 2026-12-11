@@ -10,8 +10,10 @@ import { Toast } from "./models/toast.ts";
 import { Volume } from "./models/volume.ts";
 
 export class App {
-  static PLAYER_REFRESH_EVERY = 10;   // seconds; in between only the progress is read
-  static QUEUE_REFRESH_EVERY = 5;     // seconds; Kodi does not announce every queue change
+  // seconds; in between only the progress is read
+  static PLAYER_REFRESH_EVERY = 10;
+  // seconds; Kodi does not announce every queue change
+  static QUEUE_REFRESH_EVERY = 5;
 
   readonly settings = new Settings();
   readonly conn = new KodiConnection();
@@ -33,7 +35,11 @@ export class App {
       else if (state === "retrying" || state === "closed") this.#onClose();
     });
     this.conn.on("notification", (e) => {
-      if (["System.OnQuit", "System.OnRestart", "System.OnSleep"].includes(e.detail.method)) {
+      if (
+        ["System.OnQuit", "System.OnRestart", "System.OnSleep"].includes(
+          e.detail.method,
+        )
+      ) {
         this.toast.show("Kodi is shutting down or going to sleep");
       }
     });
@@ -41,10 +47,15 @@ export class App {
 
     // Coming back to the window: catch up at once instead of waiting for the next tick
     const catchUp = () => {
-      if (this.conn.isOpen) { this.player.refresh(); this.queue.refresh({ quiet: true }); }
+      if (this.conn.isOpen) {
+        this.player.refresh();
+        this.queue.refresh({ quiet: true });
+      }
     };
     window.addEventListener("focus", catchUp);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) catchUp(); });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) catchUp();
+    });
   }
 
   /**
@@ -64,11 +75,15 @@ export class App {
     try {
       const [ver, app] = await Promise.all([
         this.conn.call("JSONRPC.Version"),
-        this.conn.call("Application.GetProperties", { properties: ["name", "version", "volume", "muted"] }),
+        this.conn.call("Application.GetProperties", {
+          properties: ["name", "version", "volume", "muted"],
+        }),
       ]);
       this.kodiInfo.set(host, app, ver.version);
       this.volume.update(app.volume, app.muted);
-    } catch { /* status line just stays shorter */ }
+    } catch {
+      /* status line just stays shorter */
+    }
     this.player.refresh();
     this.#startTimer();
   }
@@ -86,9 +101,13 @@ export class App {
       if (this.#tick % App.PLAYER_REFRESH_EVERY === 0) this.player.refresh();
       else this.player.refreshProgress();
       // Queue only reports real changes, so this does not redraw the list every time
-      if (this.#tick % App.QUEUE_REFRESH_EVERY === 0) this.queue.refresh({ quiet: true });
+      if (this.#tick % App.QUEUE_REFRESH_EVERY === 0)
+        this.queue.refresh({ quiet: true });
     }, 1000);
   }
 
-  #stopTimer(): void { clearInterval(this.#timer); this.#timer = null; }
+  #stopTimer(): void {
+    clearInterval(this.#timer);
+    this.#timer = null;
+  }
 }

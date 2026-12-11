@@ -1,4 +1,10 @@
 .buttons {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
-  button { font-size: 13px; padding: 8px 0; }
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+  button {
+    font-size: 13px;
+    padding: 8px 0;
+  }
 }

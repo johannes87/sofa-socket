@@ -13,12 +13,19 @@ export class Toast extends Emitter<{ change: undefined }> {
     this.message = message;
     this.emit("change");
     clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => { this.message = ""; this.emit("change"); }, Toast.SHOW_MS);
+    this.#timer = setTimeout(() => {
+      this.message = "";
+      this.emit("change");
+    }, Toast.SHOW_MS);
   }
 
   /** Runs fn; shows its error instead of throwing. Returns fn's result, or undefined on error. */
   async run<T>(fn: () => T | Promise<T>): Promise<T | undefined> {
-    try { return await fn(); }
-    catch (e) { this.show(e.message); return undefined; }
+    try {
+      return await fn();
+    } catch (e) {
+      this.show(e.message);
+      return undefined;
+    }
   }
 }

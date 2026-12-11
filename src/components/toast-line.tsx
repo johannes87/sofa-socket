@@ -6,5 +6,9 @@ import styles from "./toast-line.module.css";
 export function ToastLine() {
   const { toast } = useModels();
   useModel(toast);
-  return <div id="toast" className={styles.toast}>{toast.message}</div>;
+  return (
+    <div id="toast" className={styles.toast}>
+      {toast.message}
+    </div>
+  );
 }
