@@ -42,7 +42,9 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
 
 ## After every change
 
-1. Run the tests:
+1. Run the type check and the tests:
+   - `npx -y -p typescript@6 tsc -p jsconfig.json --noEmit` must report no errors. Use `-p typescript@6`
+     (the TypeScript version VS Code ships); plain `npx tsc` would install an unrelated npm package.
    - `node --test tests/test_media.mjs`
    - `python3 tests/test_ui.py` (needs `pip install websockets playwright` and `python3 -m playwright install chromium`)
 2. If a file that goes into the app changed (anything in `src/` or `macos/`), run

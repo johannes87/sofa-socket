@@ -1,0 +1,13 @@
+{
+  // Type checking for src/kodi-remote.js, used by VS Code and by
+  //   npx -y -p typescript@6 tsc -p jsconfig.json --noEmit
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "strict": false
+  },
+  "include": ["src/**/*.js"]
+}
