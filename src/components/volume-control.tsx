@@ -17,13 +17,17 @@ export function VolumeControl() {
   const dragging = useRef(false);
   const [shown, setShown] = useState("–");
 
-  // Kodi reported a volume
+  // Show the volume Kodi reported: now and after every change
   useEffect(() => {
-    const level = volume.volume;
-    if (typeof level !== "number") return;
-    if (!dragging.current) slider.current.value = String(level);
-    setShown(String(Math.round(level)));
-  }, [volume, volume.revision]);
+    const show = () => {
+      const level = volume.volume;
+      if (typeof level !== "number") return;
+      if (!dragging.current) slider.current.value = String(level);
+      setShown(String(Math.round(level)));
+    };
+    show();
+    return volume.on("change", show);
+  }, [volume]);
 
   // Native "input" while dragging and "change" on release (React's onChange fires on every input)
   useEffect(() => {

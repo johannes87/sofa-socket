@@ -17,9 +17,7 @@
         "useKeyWithClickEvents": "warn",
         "noStaticElementInteractions": "warn",
         "useSemanticElements": "warn"
-      },
-      "correctness": { "useExhaustiveDependencies": "warn" },
-      "suspicious": { "noArrayIndexKey": "warn" }
+      }
     }
   }
 }

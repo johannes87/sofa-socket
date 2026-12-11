@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { KodiItem } from "../kodi-types.ts";
 import { type Description, Media } from "../media.ts";
-import type { NowPlaying } from "../models/player.ts";
+import type { NowPlaying, Player } from "../models/player.ts";
+import type { Queue } from "../models/queue.ts";
 import { useModels } from "../react/models-context.tsx";
 import { useModel } from "../react/use-model.ts";
 import common from "../styles/common.module.css";
@@ -36,17 +37,19 @@ export function QueuePanel() {
 
 type ListState = { items: KodiItem[]; current: number; music: boolean; now: NowPlaying | null };
 
+/** What the list shows: the shown queue's items, the playing entry and the playing item's title. */
+function readList(queue: Queue, player: Player): ListState {
+  return { items: queue.items, current: queue.currentIndex, music: queue.shown === Media.MUSIC, now: player.nowPlaying };
+}
+
 /**
  * The list itself. It changes only on the queue's "change" event, which Queue fires only when
  * something visible changed; switching tabs does not redraw it until the new items are there.
  */
 function QueueList() {
   const { queue, player, toast } = useModels();
-  const read = (): ListState => ({
-    items: queue.items, current: queue.currentIndex, music: queue.shown === Media.MUSIC, now: player.nowPlaying,
-  });
-  const [{ items, current, music, now }, setList] = useState(read);
-  useEffect(() => queue.on("change", () => setList(read())), [queue]);
+  const [{ items, current, music, now }, setList] = useState(() => readList(queue, player));
+  useEffect(() => queue.on("change", () => setList(readList(queue, player))), [queue, player]);
 
   const run = (fn: () => Promise<unknown>) => toast.run(fn);
   const describe = (item: KodiItem, isCurrent: boolean): Description => {
@@ -62,6 +65,7 @@ function QueueList() {
           const isCurrent = i === current;
           const { title, sub } = describe(it, isCurrent);
           return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: Kodi queue entries have no ID and the same file may be queued twice; the position is what tells them apart
             <li key={`${i}:${it.file}`} aria-current={isCurrent ? "true" : undefined}
               title={isCurrent ? "Playing now" : "Click to play"} onClick={() => run(() => queue.play(i))}>
               <span className={styles.num}>{isCurrent ? "▶" : String(i + 1)}</span>
