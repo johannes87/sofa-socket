@@ -184,6 +184,7 @@
           <button data-pl="1" class="on">Video</button>
           <button data-pl="0">Music</button>
         </div>
+        <button id="qRefresh" class="small" title="Refresh queue">↻</button>
         <button id="qClear" class="small" title="Remove all items from this queue">Clear</button>
       </div>
       <ul id="queue"></ul>
@@ -388,6 +389,7 @@
   let playerId = null;
   let pollTimer = null;
   let tick = 0;
+  const QUEUE_POLL_SECONDS = 5;
   let refreshing = false;
 
   function startPolling() {
@@ -396,6 +398,9 @@
       tick++;
       if (tick % 10 === 0) refreshPlayer();          // full refresh every 10 s
       else if (playerId !== null) refreshProgress();   // otherwise just the time
+      // Kodi does not announce every queue change (e.g. reordering from another
+      // device), so re-read the queue regularly; renderQueue skips unchanged lists.
+      if (tick % QUEUE_POLL_SECONDS === 0) refreshQueue({ quiet: true });
     }, 1000);
   }
   function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
@@ -615,15 +620,17 @@
     queueTimer = setTimeout(refreshQueue, 150);
   }
 
-  async function refreshQueue() {
+  // quiet: background refresh, errors are not shown (the next run tries again)
+  async function refreshQueue({ quiet = false } = {}) {
     if (!ws || ws.readyState !== WebSocket.OPEN) { renderQueue([]); return; }
+    const playlistid = shownPlaylist;
     try {
       const res = await call("Playlist.GetItems", {
-        playlistid: shownPlaylist,
+        playlistid,
         properties: ["title", "artist", "album", "showtitle", "season", "episode", "duration", "runtime", "file"],
       });
-      renderQueue(res.items || []);
-    } catch (e) { toast(e.message); }
+      if (playlistid === shownPlaylist) renderQueue(res.items || []); // tab may have changed meanwhile
+    } catch (e) { if (!quiet) toast(e.message); }
   }
 
   function fmtSeconds(sec) {
@@ -632,8 +639,16 @@
     return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
   }
 
+  let lastQueueRender = "";
+
   function renderQueue(items) {
     queueItems = items;
+    const curPosForKey = current.playlistid === shownPlaylist ? current.position : -1;
+    // Only rebuild the list when something visible changed. This keeps hover
+    // buttons and scroll position stable during the regular background refresh.
+    const key = JSON.stringify([shownPlaylist, curPosForKey, nowPlaying, items]);
+    if (key === lastQueueRender) return;
+    lastQueueRender = key;
     const ul = $("queue");
     ul.textContent = "";
     $("qEmpty").style.display = items.length ? "none" : "";
@@ -695,6 +710,15 @@
 
   document.querySelectorAll("#qSeg button").forEach((b) =>
     b.addEventListener("click", () => setShownPlaylist(Number(b.dataset.pl))));
+  $("qRefresh").addEventListener("click", () => { lastQueueRender = ""; refreshPlayer(); refreshQueue(); });
+
+  // Coming back to the window: catch up at once instead of waiting for the next poll
+  function catchUp() {
+    if (ws && ws.readyState === WebSocket.OPEN) { refreshPlayer(); refreshQueue({ quiet: true }); }
+  }
+  window.addEventListener("focus", catchUp);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) catchUp(); });
+
   $("qClear").addEventListener("click", async () => {
     if (!queueItems.length) return;
     await act("Playlist.Clear", { playlistid: shownPlaylist });

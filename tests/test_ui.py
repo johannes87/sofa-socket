@@ -140,10 +140,43 @@ async def test_queue(browser):
         await pg.close()
 
 
+async def test_queue_background_refresh(browser):
+    """Changes Kodi does not announce (no notification) show up via the regular refresh."""
+    kodi = MockKodi()
+    for name in ("One", "Two", "Three"):
+        kodi.playlists[1].append(MockKodi.make_item(f"/m/{name}.mkv", name))
+    async with kodi.serve():
+        pg = await browser.new_page(viewport={"width": 460, "height": 1300})
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        await connect(pg)
+        check("initial queue", await queue_rows(pg) == ["One", "Two", "Three"])
+
+        # mark the first row so we can tell whether the list was rebuilt
+        await pg.eval_on_selector("#queue li", "e => e.dataset.marker = 'x'")
+        await pg.wait_for_timeout(5500)
+        check("unchanged queue is not rebuilt by the background refresh",
+              await pg.eval_on_selector("#queue li", "e => e.dataset.marker") == "x")
+
+        # another device reorders the queue; Kodi sends no notification for that
+        items = kodi.playlists[1]
+        items[0], items[2] = items[2], items[0]
+        await pg.wait_for_timeout(5500)
+        check("silent change appears within a few seconds", await queue_rows(pg) == ["Three", "Two", "One"],
+              str(await queue_rows(pg)))
+
+        items.append(MockKodi.make_item("/m/Four.mkv", "Four"))
+        await pg.click("#qRefresh")
+        check("refresh button updates at once", (await queue_rows(pg))[-1] == "Four")
+        check("no page errors", not errors, "; ".join(errors))
+        await pg.close()
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
-        for test in (test_connect_and_controls, test_typing_does_not_use_partial_address, test_queue):
+        for test in (test_connect_and_controls, test_typing_does_not_use_partial_address, test_queue,
+                     test_queue_background_refresh):
             print(f"\n{test.__name__}")
             await test(browser)
         await browser.close()
