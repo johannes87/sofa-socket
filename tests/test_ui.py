@@ -1,9 +1,10 @@
-"""UI tests: open src/Kodi-Remote.html in headless Chromium against the simulated Kodi.
+"""UI tests: build the page, open dist/Kodi-Remote.html in headless Chromium against the simulated Kodi.
 
-    pip install websockets playwright && python3 -m playwright install chromium
-    python3 tests/test_ui.py
+    npm ci && pip install websockets playwright && python3 -m playwright install chromium
+    python3 tests/test_ui.py      (or: npm run test:ui)
 """
 import asyncio
+import subprocess
 import sys
 from pathlib import Path
 
@@ -13,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mock_kodi import MockKodi  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = (ROOT / "src" / "Kodi-Remote.html").as_uri()
+PAGE = (ROOT / "dist" / "Kodi-Remote.html").as_uri()
 SHOTS = ROOT / "tests" / "screenshots"
 
 failures = []
@@ -213,4 +214,6 @@ async def main():
 
 
 if __name__ == "__main__":
+    # Always test the current sources, not an old build
+    subprocess.run(["npm", "run", "--silent", "build"], cwd=ROOT, check=True)
     asyncio.run(main())

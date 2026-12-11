@@ -2,11 +2,18 @@
 # Builds "Kodi Remote.app" from the sources in this repo.
 #   ./build.sh            -> build/Kodi Remote.app
 #   ./build.sh --install  -> additionally replaces ~/Applications/Kodi Remote.app
+# Needs Node.js and the packages from "npm ci".
 set -eu
 
 cd "$(dirname "$0")"
 APP_NAME="Kodi Remote"
 APP="build/$APP_NAME.app"
+
+if [ ! -d node_modules ]; then
+  echo "node_modules is missing. Run \"npm ci\" first." >&2
+  exit 1
+fi
+npm run --silent build    # src/*.ts -> dist/kodi-remote.js, plus dist/Kodi-Remote.html
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -15,8 +22,8 @@ cp macos/Info.plist        "$APP/Contents/Info.plist"
 cp macos/KodiRemote        "$APP/Contents/MacOS/KodiRemote"
 cp macos/main.js           "$APP/Contents/Resources/main.js"
 cp macos/AppIcon.icns      "$APP/Contents/Resources/AppIcon.icns"
-cp src/Kodi-Remote.html    "$APP/Contents/Resources/Kodi-Remote.html"
-cp src/kodi-remote.js      "$APP/Contents/Resources/kodi-remote.js"
+cp dist/Kodi-Remote.html   "$APP/Contents/Resources/Kodi-Remote.html"
+cp dist/kodi-remote.js     "$APP/Contents/Resources/kodi-remote.js"
 chmod 755 "$APP/Contents/MacOS/KodiRemote"
 
 echo "Built $APP"

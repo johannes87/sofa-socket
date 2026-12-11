@@ -1,0 +1,18 @@
+{
+  // Type checking for src/, used by VS Code and by `npm run typecheck`.
+  // esbuild does the bundling (`npm run build`); tsc only checks.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "types": [],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    // Imports name the .ts file, so Node can run src/media.ts directly in the unit tests
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "strict": false
+  },
+  "include": ["src"]
+}
