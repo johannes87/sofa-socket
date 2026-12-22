@@ -36,7 +36,7 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 | `biome.jsonc` | Lint and format settings (Biome, including accessibility rules), used by VS Code, `npm run lint` and `npm run format`. |
 | `.git-blame-ignore-revs` | Commits that only reformatted code, so `git blame` skips them. |
 | `build.sh` | Builds the page, then `build/WebSocket Remote for Kodi.app`. With `--install` it also copies the app to `~/Applications`. |
-| `build-android.sh` | Builds the page, then the Android app (debug APK), and prints the path of the APK. |
+| `build-android.sh` | Builds the page, then the Android app (debug APK, or release APK with `--release`), and prints the path of the APK. |
 | `LICENSE`, `THIRD_PARTY_NOTICES.txt` | License of this project and of the software built into the apps. Both apps contain them. |
 | `tests/mock_kodi.py` | Simulated Kodi (JSON-RPC over WebSocket, including queues and notifications). |
 | `tests/test_media.mjs` | Unit tests for the pure helpers (`Media`), run with Node. |
@@ -119,6 +119,32 @@ Without a cable: copy the APK to the phone, open it there and allow the installa
 
 From Android 17 on the app asks for access to devices on the local network. Without it, Android
 blocks the connection to Kodi.
+
+### Release build
+
+```sh
+./build-android.sh --release
+```
+
+Without a key this writes `app-release-unsigned.apk`, which cannot be installed as it is. To sign it,
+create a key once and keep it and its password in a safe place outside this repo. Without them the
+published app can never be updated again:
+
+```sh
+"/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" -genkeypair \
+  -keystore ~/websocket-remote.jks -alias release -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then create `android/keystore.properties` (git-ignored); the build now writes `app-release.apk`:
+
+```properties
+storeFile=/Users/<you>/websocket-remote.jks
+storePassword=…
+keyAlias=release
+keyPassword=…
+```
+
+For every release raise `versionCode` and `versionName` in `android/app/build.gradle.kts`.
 
 ### Try in the emulator
 
