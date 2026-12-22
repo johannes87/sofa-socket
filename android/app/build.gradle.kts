@@ -3,12 +3,12 @@ plugins {
 }
 
 android {
-    namespace = "local.kodiremote"
+    namespace = "io.github.johannes87.websocketremoteforkodi"
     compileSdk = libs.versions.compileSdk.get().toInt()
     buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
-        applicationId = "local.kodiremote"
+        applicationId = "io.github.johannes87.websocketremoteforkodi"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
@@ -41,9 +41,9 @@ val copyWebPage by tasks.registering(Sync::class) {
     description = "Copies the built page from dist/ into the app's assets."
     val dist = rootDir.resolve("../dist")
     val page = listOf(
-        "Kodi-Remote.html",
-        "kodi-remote.js",
-        "kodi-remote.css",
+        "remote.html",
+        "remote.js",
+        "remote.css",
         "LICENSE",
         "THIRD_PARTY_NOTICES.txt",
     ).map(dist::resolve)

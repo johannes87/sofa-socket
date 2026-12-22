@@ -1,32 +1,32 @@
 #!/bin/sh
-# Builds "Kodi Remote.app" from the sources in this repo.
-#   ./build.sh            -> build/Kodi Remote.app
-#   ./build.sh --install  -> additionally replaces ~/Applications/Kodi Remote.app
+# Builds "WebSocket Remote for Kodi.app" from the sources in this repo.
+#   ./build.sh            -> build/WebSocket Remote for Kodi.app
+#   ./build.sh --install  -> additionally replaces ~/Applications/WebSocket Remote for Kodi.app
 # Needs Node.js and the packages from "npm ci".
 set -eu
 
 cd "$(dirname "$0")"
-APP_NAME="Kodi Remote"
+APP_NAME="WebSocket Remote for Kodi"
 APP="build/$APP_NAME.app"
 
 if [ ! -d node_modules ]; then
   echo "node_modules is missing. Run \"npm ci\" first." >&2
   exit 1
 fi
-npm run --silent build    # src/ -> dist/kodi-remote.js and dist/kodi-remote.css, plus dist/Kodi-Remote.html
+npm run --silent build    # src/ -> dist/remote.js and dist/remote.css, plus dist/remote.html
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp macos/Info.plist        "$APP/Contents/Info.plist"
-cp macos/KodiRemote        "$APP/Contents/MacOS/KodiRemote"
+cp macos/launch        "$APP/Contents/MacOS/launch"
 cp macos/main.js           "$APP/Contents/Resources/main.js"
 cp macos/AppIcon.icns      "$APP/Contents/Resources/AppIcon.icns"
-cp dist/Kodi-Remote.html   "$APP/Contents/Resources/Kodi-Remote.html"
-cp dist/kodi-remote.js     "$APP/Contents/Resources/kodi-remote.js"
-cp dist/kodi-remote.css    "$APP/Contents/Resources/kodi-remote.css"
+cp dist/remote.html   "$APP/Contents/Resources/remote.html"
+cp dist/remote.js     "$APP/Contents/Resources/remote.js"
+cp dist/remote.css    "$APP/Contents/Resources/remote.css"
 cp dist/LICENSE dist/THIRD_PARTY_NOTICES.txt "$APP/Contents/Resources/"
-chmod 755 "$APP/Contents/MacOS/KodiRemote"
+chmod 755 "$APP/Contents/MacOS/launch"
 
 echo "Built $APP"
 

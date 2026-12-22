@@ -1,4 +1,4 @@
-package local.kodiremote
+package io.github.johannes87.websocketremoteforkodi
 
 import android.annotation.SuppressLint
 import android.util.Log
@@ -54,7 +54,7 @@ class VolumeBridge private constructor() {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return null
             val bridge = VolumeBridge()
             WebViewCompat.addWebMessageListener(web, JS_OBJECT, ORIGINS) { _, message, origin, isMainFrame, reply ->
-                if (BuildConfig.DEBUG) Log.d("KodiRemote", "page ($origin): ${message.data}")
+                if (BuildConfig.DEBUG) Log.d("WebSocketRemote", "page ($origin): ${message.data}")
                 if (isMainFrame) bridge.onMessage(message.data, reply)
             }
             return bridge

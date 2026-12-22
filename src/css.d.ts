@@ -1,4 +1,4 @@
-// CSS imports, bundled by esbuild into dist/kodi-remote.css.
+// CSS imports, bundled by esbuild into dist/remote.css.
 
 /** CSS Modules: class names as written in the file → the unique names esbuild generates. */
 declare module "*.module.css" {

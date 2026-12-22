@@ -1,5 +1,5 @@
-// Entry point. esbuild bundles this and everything it imports into dist/kodi-remote.js,
-// a classic script (IIFE) that Kodi-Remote.html loads at the end of <body>.
+// Entry point. esbuild bundles this and everything it imports into dist/remote.js,
+// a classic script (IIFE) that remote.html loads at the end of <body>.
 // Global styles first, so the component styles that follow can build on them
 import "./styles/tokens.css";
 import "./styles/base.css";

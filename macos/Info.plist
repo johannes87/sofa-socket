@@ -2,17 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Kodi Remote</string>
-  <key>CFBundleDisplayName</key><string>Kodi Remote</string>
-  <key>CFBundleIdentifier</key><string>local.kodi-remote</string>
+  <key>CFBundleName</key><string>WebSocket Remote for Kodi</string>
+  <key>CFBundleDisplayName</key><string>WebSocket Remote for Kodi</string>
+  <key>CFBundleIdentifier</key><string>io.github.johannes87.websocketremoteforkodi</string>
   <key>CFBundleVersion</key><string>1.0</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleExecutable</key><string>KodiRemote</string>
+  <key>CFBundleExecutable</key><string>launch</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSLocalNetworkUsageDescription</key><string>Kodi Remote connects to Kodi on your home network.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>WebSocket Remote for Kodi connects to Kodi on your home network.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoadsInWebContent</key><true/></dict>
 </dict>
 </plist>

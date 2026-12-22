@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kodi Remote</string>
-    <string name="permission_needed">Kodi Remote controls Kodi over your home network. Android only allows that with the permission for devices on the local network (“Nearby devices”).\n\nIf Android does not ask any more, allow it in the settings under Permissions.</string>
+    <string name="app_name">WebSocket Remote for Kodi</string>
+    <!-- Shorter, for the space below the icon -->
+    <string name="launcher_name">WebSocket Remote</string>
+    <string name="permission_needed">WebSocket Remote for Kodi controls Kodi over your home network. Android only allows that with the permission for devices on the local network (“Nearby devices”).\n\nIf Android does not ask any more, allow it in the settings under Permissions.</string>
     <string name="try_again">Try again</string>
     <string name="open_settings">Open settings</string>
 </resources>

@@ -1,6 +1,6 @@
 """A small simulated Kodi that speaks JSON-RPC over WebSocket (ws://127.0.0.1:9090/jsonrpc).
 
-It covers the methods Kodi Remote uses: player, volume, input and playlists (queues),
+It covers the methods the remote uses: player, volume, input and playlists (queues),
 and it sends the notifications the app listens for. Like Kodi, items without a title
 get a label derived from the last part of their URL path (e.g. "play" for YouTube add-on URLs).
 

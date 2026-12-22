@@ -104,7 +104,7 @@ export function ConnectionPanel() {
 
   return (
     <section className={common.card}>
-      <h1 className={styles.title}>Kodi Remote</h1>
+      <h1 className={styles.title}>WebSocket Remote for Kodi</h1>
       <div className={common.row}>
         <input
           id="host"

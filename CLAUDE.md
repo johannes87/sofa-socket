@@ -1,9 +1,12 @@
-# Kodi Remote: notes for Claude
+# WebSocket Remote for Kodi: notes for Claude
 
 A small remote control for Kodi, as a macOS app and an Android app. See README.md for features, layout and commands.
 
-## License
+## Name and license
 
+- The name is *WebSocket Remote for Kodi* (below the Android icon: *WebSocket Remote*). Never name it
+  "Kodi …" or use Kodi's logo (trademark); keep the "not affiliated" note in the README.
+- App ID on both platforms: `io.github.johannes87.websocketremoteforkodi`. It must not change once published.
 - MIT license. When a dependency is added or removed, update `THIRD_PARTY_NOTICES.txt`.
 
 ## Language
@@ -16,9 +19,9 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
 - Talk to Kodi only via **JSON-RPC over WebSocket** (`ws://<host>:9090/jsonrpc`). Do not use Kodi's HTTP
   control or web interface (port 8080).
 - The code is TypeScript and React (TSX) in `src/` (ES modules, imports name the `.ts`/`.tsx` file).
-  esbuild bundles `src/main.tsx`, React included, into **one classic script** `dist/kodi-remote.js`
-  (`--format=iife`) plus `dist/kodi-remote.css`, which `Kodi-Remote.html` loads with
-  `<script src="kodi-remote.js"></script>` and `<link rel="stylesheet" href="kodi-remote.css">`.
+  esbuild bundles `src/main.tsx`, React included, into **one classic script** `dist/remote.js`
+  (`--format=iife`) plus `dist/remote.css`, which `remote.html` loads with
+  `<script src="remote.js"></script>` and `<link rel="stylesheet" href="remote.css">`.
   The built page must keep working when opened directly as a local file (`file://`) and inside the
   Mac and Android apps. So: keep the IIFE format, never `type="module"` in the HTML (blocked for `file://`), no CDN.
   The only runtime dependencies are `react` and `react-dom`. All packages are pinned to exact
@@ -77,11 +80,12 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
 
 ## macOS app (`macos/`)
 
-- `main.js` is JXA, run by `osascript` from `macos/KodiRemote`. It opens a WKWebView with the HTML file.
+- `main.js` is JXA, run by `osascript` from `macos/launch`. It opens a WKWebView with the HTML file.
 - `ObjC.registerSubclass` must be called **without** `protocols` (JXA fails with "protocol does not exist").
 - The menu bar would say "osascript"; `main.js` patches `CFBundleName` in memory before
   `NSApplication.sharedApplication`. Keep that order.
-- Settings (Kodi address) are stored via NSUserDefaults, suite `local.kodi-remote`, through the
+- Settings (Kodi address) are stored via NSUserDefaults, suite
+  `io.github.johannes87.websocketremoteforkodi`, through the
   `kodiStore` message handler and `window.__kodiSaved`.
 - JXA has no tests here. After changing `macos/`, run the app and check it actually starts.
 
@@ -92,7 +96,7 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
   `androidx.activity` and `androidx.webkit`; ask before adding another one.
 - minSdk 26, targetSdk and compileSdk 37. All versions are pinned, stable releases, in
   `gradle/libs.versions.toml` (Gradle itself in `gradle/wrapper/gradle-wrapper.properties`).
-- Load the page as `file:///android_asset/web/Kodi-Remote.html`, never through `WebViewAssetLoader`
+- Load the page as `file:///android_asset/web/remote.html`, never through `WebViewAssetLoader`
   or another `https://` address: an HTTPS page may not open `ws://`.
 - `res/xml/network_security_config.xml` must allow cleartext, or the WebView blocks `ws://`.
 - `ACCESS_LOCAL_NETWORK` is a runtime permission from API 37 on: ask before loading the page, show the

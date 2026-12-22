@@ -1,4 +1,4 @@
-"""UI tests: build the page, open dist/Kodi-Remote.html in headless Chromium against the simulated Kodi.
+"""UI tests: build the page, open dist/remote.html in headless Chromium against the simulated Kodi.
 
     npm ci && pip install websockets playwright && python3 -m playwright install chromium
     python3 tests/test_ui.py      (or: npm run test:ui)
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mock_kodi import MockKodi  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = (ROOT / "dist" / "Kodi-Remote.html").as_uri()
+PAGE = (ROOT / "dist" / "remote.html").as_uri()
 SHOTS = ROOT / "tests" / "screenshots"
 AXE = ROOT / "node_modules" / "axe-core" / "axe.min.js"
 

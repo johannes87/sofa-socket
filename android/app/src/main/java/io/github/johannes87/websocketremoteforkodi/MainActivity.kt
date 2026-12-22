@@ -1,4 +1,4 @@
-package local.kodiremote
+package io.github.johannes87.websocketremoteforkodi
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         /** Not https (WebViewAssetLoader): an HTTPS page may not open ws:// connections. */
-        const val PAGE_URL = "file:///android_asset/web/Kodi-Remote.html"
+        const val PAGE_URL = "file:///android_asset/web/remote.html"
 
         /** Asked for only from API 37 on, see mayUseLocalNetwork(). */
         @SuppressLint("InlinedApi")
