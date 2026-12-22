@@ -117,17 +117,41 @@ blocks the connection to Kodi.
 
 ### Try in the emulator
 
-Start `python3 tests/mock_kodi.py` and connect the app to `10.0.2.2`, the emulator's address for
-the computer it runs on.
+1. Create a virtual device once: Android Studio → *Device Manager* → *+*, for example a Pixel with
+   API 37. Start it there with ▶, or in a terminal (`emulator -list-avds` shows the names):
+
+   ```sh
+   emulator -avd <name>
+   ```
+
+   If `emulator` is not in the `PATH`: it is `~/Library/Android/sdk/emulator/emulator`.
+2. Start the simulated Kodi (see [below](#try-without-a-real-kodi)) in a second terminal.
+3. Once the home screen is there, install and open the app:
+
+   ```sh
+   adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+   adb shell am start -n local.kodiremote/.MainActivity
+   ```
+
+   With a phone connected at the same time, use `adb -e` for the emulator and `adb -d` for the phone.
+4. Connect the app to `10.0.2.2`, port `9090`: the emulator's address for the computer it runs on.
+   A real Kodi is reachable at its normal address.
 
 ## Try without a real Kodi
 
 ```sh
-pip install websockets
-python3 tests/mock_kodi.py        # then connect the app to 127.0.0.1
+uv run --with websockets python tests/mock_kodi.py
 ```
 
-With `--verbose` it prints every request the remote sends.
+Then connect the app to `127.0.0.1`. [uv](https://docs.astral.sh/uv/) provides the `websockets`
+package for this run only; without uv, install it with `pip install websockets` and run
+`python3 tests/mock_kodi.py`.
+
+With `--verbose` it prints every request the remote sends, including its regular refreshes:
+
+```sh
+uv run --with websockets python tests/mock_kodi.py --verbose
+```
 
 ## Tests
 
