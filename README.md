@@ -127,6 +127,8 @@ pip install websockets
 python3 tests/mock_kodi.py        # then connect the app to 127.0.0.1
 ```
 
+With `--verbose` it prints every request the remote sends.
+
 ## Tests
 
 Type check with TypeScript 7. VS Code checks the same `tsconfig.json` in the editor, with the

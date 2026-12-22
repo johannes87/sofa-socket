@@ -5,8 +5,9 @@ and it sends the notifications the app listens for. Like Kodi, items without a t
 get a label derived from the last part of their URL path (e.g. "play" for YouTube add-on URLs).
 
 Run it on its own to try the app without a real Kodi:
-    python3 tests/mock_kodi.py
+    python3 tests/mock_kodi.py              (--verbose prints every request)
 """
+import argparse
 import asyncio
 import json
 import re
@@ -15,7 +16,8 @@ import websockets
 
 
 class MockKodi:
-    def __init__(self):
+    def __init__(self, verbose=False):
+        self.verbose = verbose                # print every request
         self.playlists = {0: [], 1: []}       # 0 = music, 1 = video
         self.active = None                    # (playlistid, position) of the playing item
         self.speed = 1
@@ -48,6 +50,8 @@ class MockKodi:
     def handle(self, method, p):
         """Returns (result, notification or None)."""
         self.calls.append(method)
+        if self.verbose:
+            print(method, json.dumps(p, ensure_ascii=False) if p else "", flush=True)
         pls = self.playlists
         if method == "JSONRPC.Version":
             return {"version": {"major": 13, "minor": 5, "patch": 0}}, None
@@ -137,8 +141,8 @@ class MockKodi:
         return websockets.serve(self.serve_client, host, port)
 
 
-async def _main():
-    kodi = MockKodi()
+async def _main(verbose):
+    kodi = MockKodi(verbose)
     kodi.playlists[1].append(MockKodi.make_item("/media/Example Movie.mkv", "Example Movie", type="movie", runtime=5400))
     async with kodi.serve():
         print("Mock Kodi listening on ws://127.0.0.1:9090/jsonrpc (Ctrl+C to stop)")
@@ -146,7 +150,10 @@ async def _main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Simulated Kodi on ws://127.0.0.1:9090/jsonrpc")
+    parser.add_argument("-v", "--verbose", action="store_true", help="print every request the remote sends")
+    args = parser.parse_args()
     try:
-        asyncio.run(_main())
+        asyncio.run(_main(args.verbose))
     except KeyboardInterrupt:
         pass
