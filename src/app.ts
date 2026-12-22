@@ -1,5 +1,5 @@
 // App: creates the models, connects them and runs the refresh timer. No rendering: the React
-// components get the App through ModelsProvider (react/models-context.tsx).
+// components get the App through ModelsProvider (react/hooks/models-context.tsx).
 import { KodiConnection } from "./connection.ts";
 import { KodiInfo } from "./models/kodi-info.ts";
 import { Player } from "./models/player.ts";

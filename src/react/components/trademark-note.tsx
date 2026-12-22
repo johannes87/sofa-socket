@@ -1,4 +1,4 @@
-import common from "../styles/common.module.css";
+import common from "../../styles/common.module.css";
 import styles from "./trademark-note.module.css";
 
 /** The notice that Kodi's trademark policy asks for, at the end of the page. */

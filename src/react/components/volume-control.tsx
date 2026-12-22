@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useModels } from "../react/models-context.tsx";
-import { useModel } from "../react/use-model.ts";
-import { useRemoteActions } from "../react/use-remote-actions.ts";
+import { useModels } from "../hooks/models-context.tsx";
+import { useModel } from "../hooks/use-model.ts";
+import { useRemoteActions } from "../hooks/use-remote-actions.ts";
 import styles from "./volume-control.module.css";
 
 /**

@@ -21,7 +21,7 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
 - Talk to Kodi only via **JSON-RPC over WebSocket** (`ws://<host>:9090/jsonrpc`). Do not use Kodi's HTTP
   control or web interface (port 8080).
 - The code is TypeScript and React (TSX) in `src/` (ES modules, imports name the `.ts`/`.tsx` file).
-  esbuild bundles `src/main.tsx`, React included, into **one classic script** `dist/remote.js`
+  esbuild bundles `src/main.ts`, React included, into **one classic script** `dist/remote.js`
   (`--format=iife`) plus `dist/remote.css`, which `remote.html` loads with
   `<script src="remote.js"></script>` and `<link rel="stylesheet" href="remote.css">`.
   The built page must keep working when opened directly as a local file (`file://`) and inside the
@@ -49,7 +49,10 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
   `start()` connects to the saved address; `RemoteApp` calls it once all components listen.
 - `android-bridge.ts`: the page's side of the bridge to the Android app (see below). It must do nothing
   when `window.kodiAndroid` is missing (browser, Mac app).
-- `react/`: the bridge between models and components. `ModelsProvider`/`useModels()` give every
+- `main.ts`: the entry point. Creates the `App` and passes it to `render()`.
+- `react/`: **everything that uses React**, and nothing else. No other file may import React (Biome's
+  `noRestrictedImports` checks it); `main.ts` only calls `render()` from `react/render.tsx`.
+- `react/hooks/`: connects the components to the models. `ModelsProvider`/`useModels()` give every
   component the `App` (no passing models through props). `useModel(model)` re-renders a component
   after each event of that model (via `useSyncExternalStore` on `Emitter.revision`).
   `useRemoteActions()` holds the commands behind buttons and keyboard shortcuts.
@@ -57,12 +60,11 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
   accessible name. Use real `<button>`s (with `type="button"`) for actions, not clickable `div`/`li`.
   The global shortcuts (`useKeyboardShortcuts`) leave keys to the focused element where it handles
   them itself: text fields, arrows on sliders, Enter/Space on buttons reached with Tab.
-- `components/` (`RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`,
+- `react/components/` (`RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`,
   `PlayLink`, `QueuePanel`, `ToastLine`, `TrademarkNote`): the **only** code that renders. Function components with
   hooks. Read model state while rendering; use `useEffect(() => model.on(...), [model])` for one-off
   reactions to events. Keep the element IDs, `data-act`/`data-input` attributes and titles:
   `tests/test_ui.py` relies on them.
-- `main.tsx` creates the `App` and renders `RemoteApp` into `<main id="root">`.
 - Styles: plain CSS with native nesting, no preprocessor and no CSS-in-JS.
   - `styles/tokens.css`: colours, radii and spacing as CSS variables. Use them instead of literal
     values; add a token when a new value is needed in more than one place.

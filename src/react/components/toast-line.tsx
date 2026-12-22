@@ -1,5 +1,5 @@
-import { useModels } from "../react/models-context.tsx";
-import { useModel } from "../react/use-model.ts";
+import { useModels } from "../hooks/models-context.tsx";
+import { useModel } from "../hooks/use-model.ts";
 import styles from "./toast-line.module.css";
 
 /** The message line at the bottom (errors and notices from the Toast model). */

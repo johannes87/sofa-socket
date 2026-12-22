@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from "react";
-import type { App } from "../app.ts";
+import type { App } from "../../app.ts";
 
 const ModelsContext = createContext<App | null>(null);
 

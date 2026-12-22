@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import type { KodiItem } from "../kodi-types.ts";
-import { type Description, Media } from "../media.ts";
-import type { NowPlaying, Player } from "../models/player.ts";
-import type { Queue } from "../models/queue.ts";
-import { useModels } from "../react/models-context.tsx";
-import { useModel } from "../react/use-model.ts";
-import common from "../styles/common.module.css";
+import type { KodiItem } from "../../kodi-types.ts";
+import { type Description, Media } from "../../media.ts";
+import type { NowPlaying, Player } from "../../models/player.ts";
+import type { Queue } from "../../models/queue.ts";
+import { useModels } from "../hooks/models-context.tsx";
+import { useModel } from "../hooks/use-model.ts";
+import common from "../../styles/common.module.css";
 import styles from "./queue-panel.module.css";
 
 /** The queue card: Video/Music tabs, list with play/move/remove, refresh and clear. */

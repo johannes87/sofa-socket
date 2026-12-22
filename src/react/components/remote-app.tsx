@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useModels } from "../react/models-context.tsx";
-import { useKeyboardShortcuts } from "../react/use-keyboard-shortcuts.ts";
+import { useModels } from "../hooks/models-context.tsx";
+import { useKeyboardShortcuts } from "../hooks/use-keyboard-shortcuts.ts";
 import { ConnectionPanel } from "./connection-panel.tsx";
 import { NowPlaying } from "./now-playing.tsx";
 import { PlayLink } from "./play-link.tsx";

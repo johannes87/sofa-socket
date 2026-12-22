@@ -3,7 +3,7 @@
  * event name to the type of its event.detail (undefined for events without data); on() and
  * emit() check both.
  *
- * For React (see react/use-model.ts): revision counts the events sent so far, and subscribe()
+ * For React (see react/hooks/use-model.ts): revision counts the events sent so far, and subscribe()
  * calls back after every event, whatever its name.
  */
 export class Emitter<Events extends object> extends EventTarget {

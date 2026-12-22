@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Emitter } from "../emitter.ts";
+import type { Emitter } from "../../emitter.ts";
 
 /**
  * Renders the component again after every event of the model, e.g.

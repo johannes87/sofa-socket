@@ -23,5 +23,27 @@
     "rules": {
       "preset": "recommended"
     }
-  }
+  },
+  "overrides": [
+    {
+      // Models and the rest of the code work without React
+      "includes": ["src/**", "!src/react/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "Only code in src/react/ may use React.",
+                  "react-dom": "Only code in src/react/ may use React.",
+                  "react-dom/client": "Only code in src/react/ may use React."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

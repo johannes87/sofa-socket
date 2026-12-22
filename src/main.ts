@@ -3,16 +3,10 @@
 // Global styles first, so the component styles that follow can build on them
 import "./styles/tokens.css";
 import "./styles/base.css";
-import { createRoot } from "react-dom/client";
 import { connectAndroidApp } from "./android-bridge.ts";
 import { App } from "./app.ts";
-import { RemoteApp } from "./components/remote-app.tsx";
-import { ModelsProvider } from "./react/models-context.tsx";
+import { render } from "./react/render.tsx";
 
 const app = new App();
 connectAndroidApp(app);
-createRoot(document.getElementById("root")).render(
-  <ModelsProvider app={app}>
-    <RemoteApp />
-  </ModelsProvider>,
-);
+render(app, document.getElementById("root"));

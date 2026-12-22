@@ -21,8 +21,9 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 | Path | What it is |
 |---|---|
 | `src/remote.html` | The page shell; React renders into `<main id="root">`. |
-| `src/styles/`, `src/components/*.module.css` | Styles: design tokens, global element styles, and one CSS Module per component. |
-| `src/*.ts`, `src/models/`, `src/react/`, `src/components/` | The remote's code in TypeScript and React (UI and JSON-RPC client). `src/main.tsx` is the entry point. |
+| `src/styles/`, `src/react/components/*.module.css` | Styles: design tokens, global element styles, and one CSS Module per component. |
+| `src/*.ts`, `src/models/` | The remote's code without React: JSON-RPC client, state and Kodi commands. `src/main.ts` is the entry point. |
+| `src/react/` | Everything that uses React: the components and the hooks that connect them to the models. |
 | `dist/` | Build output (git-ignored): `remote.html`, the bundled `remote.js` and `remote.css`. Works opened directly in a browser. |
 | `macos/main.js` | JXA script that opens a native window with WebKit, builds the menu and stores settings. |
 | `macos/launch` | The bundle's executable: starts `main.js` with `osascript`. |
@@ -57,10 +58,10 @@ Models know nothing about React; components get them through a React context.
 | Models | `models/*.ts` | `Settings`, `Player`, `Volume`, `Queue`, `Remote`, `Toast`, `KodiInfo`: state and Kodi commands. They update themselves from Kodi's notifications and report `change` events. |
 | App | `app.ts` | `App` creates the models, wires them together, and runs the refresh timer. |
 | Android bridge | `android-bridge.ts` | Reports the connection state to the Android app and receives its volume keys. Does nothing in a browser or the Mac app. |
-| React bridge | `react/*` | `ModelsProvider`/`useModels()` (context with the `App`), `useModel()` (re-render on model events), shared button and keyboard actions. |
-| Components | `components/*.tsx` | `RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`, `PlayLink`, `QueuePanel`, `ToastLine`, `TrademarkNote`: render the models and turn clicks and keys into model calls. |
-| Entry | `main.tsx` | Creates the `App` and renders `RemoteApp`. |
-| Styles | `styles/*.css`, `components/*.module.css` | `tokens.css` (CSS variables), `base.css` (element styles), CSS Modules per component. esbuild bundles them into `dist/remote.css`. |
+| Hooks | `react/hooks/*` | `ModelsProvider`/`useModels()` (context with the `App`), `useModel()` (re-render on model events), shared button and keyboard actions. |
+| Components | `react/components/*.tsx` | `RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`, `PlayLink`, `QueuePanel`, `ToastLine`, `TrademarkNote`: render the models and turn clicks and keys into model calls. |
+| Entry | `main.ts`, `react/render.tsx` | `main.ts` creates the `App`; `render()` shows `RemoteApp` with it. |
+| Styles | `styles/*.css`, `react/components/*.module.css` | `tokens.css` (CSS variables), `base.css` (element styles), CSS Modules per component. esbuild bundles them into `dist/remote.css`. |
 
 ## Setup
 

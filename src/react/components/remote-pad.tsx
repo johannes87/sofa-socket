@@ -1,5 +1,5 @@
-import { useRemoteActions } from "../react/use-remote-actions.ts";
-import common from "../styles/common.module.css";
+import { useRemoteActions } from "../hooks/use-remote-actions.ts";
+import common from "../../styles/common.module.css";
 import styles from "./remote-pad.module.css";
 
 /** Arrow pad, OK, navigation buttons and the keyboard hint. */
