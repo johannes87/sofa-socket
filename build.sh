@@ -25,6 +25,7 @@ cp macos/AppIcon.icns      "$APP/Contents/Resources/AppIcon.icns"
 cp dist/Kodi-Remote.html   "$APP/Contents/Resources/Kodi-Remote.html"
 cp dist/kodi-remote.js     "$APP/Contents/Resources/kodi-remote.js"
 cp dist/kodi-remote.css    "$APP/Contents/Resources/kodi-remote.css"
+cp dist/LICENSE dist/THIRD_PARTY_NOTICES.txt "$APP/Contents/Resources/"
 chmod 755 "$APP/Contents/MacOS/KodiRemote"
 
 echo "Built $APP"

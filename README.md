@@ -33,6 +33,7 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 | `.git-blame-ignore-revs` | Commits that only reformatted code, so `git blame` skips them. |
 | `build.sh` | Builds the page, then `build/Kodi Remote.app`. With `--install` it also copies the app to `~/Applications`. |
 | `build-android.sh` | Builds the page, then the Android app (debug APK), and prints the path of the APK. |
+| `LICENSE`, `THIRD_PARTY_NOTICES.txt` | License of this project and of the software built into the apps. Both apps contain them. |
 | `tests/mock_kodi.py` | Simulated Kodi (JSON-RPC over WebSocket, including queues and notifications). |
 | `tests/test_media.mjs` | Unit tests for the pure helpers (`Media`), run with Node. |
 | `tests/test_ui.py` | UI tests that build the page and run it in headless Chromium against the simulated Kodi. |
@@ -206,3 +207,8 @@ Screenshots of the test runs are written to `tests/screenshots/`, which git igno
   address it could not open `ws://`. Android's WebView also blocks `ws://` unless
   `network_security_config.xml` allows cleartext traffic (tested with WebView 133 and 149:
   without it the socket closes with code 1006).
+
+## License
+
+[MIT](LICENSE). The apps contain third-party software, see
+[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

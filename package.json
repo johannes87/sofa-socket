@@ -1,9 +1,10 @@
 {
   "name": "kodi-remote",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.tsx --bundle --format=iife --target=es2022 --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --banner:js='\"use strict\";' --outfile=dist/kodi-remote.js --log-level=warning && cp src/Kodi-Remote.html dist/Kodi-Remote.html",
+    "build": "esbuild src/main.tsx --bundle --format=iife --target=es2022 --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --banner:js='\"use strict\";' --outfile=dist/kodi-remote.js --log-level=warning && cp src/Kodi-Remote.html LICENSE THIRD_PARTY_NOTICES.txt dist/",
     "typecheck": "tsc -p .",
     "lint": "biome lint && biome format",
     "format": "biome format --write",

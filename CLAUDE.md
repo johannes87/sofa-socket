@@ -2,6 +2,10 @@
 
 A small remote control for Kodi, as a macOS app and an Android app. See README.md for features, layout and commands.
 
+## License
+
+- MIT license. When a dependency is added or removed, update `THIRD_PARTY_NOTICES.txt`.
+
 ## Language
 
 - Talk to the user in **German**.

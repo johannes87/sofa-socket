@@ -40,7 +40,13 @@ dependencies {
 val copyWebPage by tasks.registering(Sync::class) {
     description = "Copies the built page from dist/ into the app's assets."
     val dist = rootDir.resolve("../dist")
-    val page = listOf("Kodi-Remote.html", "kodi-remote.js", "kodi-remote.css").map(dist::resolve)
+    val page = listOf(
+        "Kodi-Remote.html",
+        "kodi-remote.js",
+        "kodi-remote.css",
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.txt",
+    ).map(dist::resolve)
     from(page)
     into(layout.projectDirectory.dir("src/main/assets/web"))
     doFirst {
