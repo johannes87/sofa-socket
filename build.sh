@@ -1,12 +1,12 @@
 #!/bin/sh
-# Builds "WebSocket Remote for Kodi.app" from the sources in this repo.
-#   ./build.sh            -> build/WebSocket Remote for Kodi.app
-#   ./build.sh --install  -> additionally replaces ~/Applications/WebSocket Remote for Kodi.app
+# Builds "Sofa Socket.app" from the sources in this repo.
+#   ./build.sh            -> build/Sofa Socket.app
+#   ./build.sh --install  -> additionally replaces ~/Applications/Sofa Socket.app
 # Needs Node.js and the packages from "npm ci".
 set -eu
 
 cd "$(dirname "$0")"
-APP_NAME="WebSocket Remote for Kodi"
+APP_NAME="Sofa Socket"
 APP="build/$APP_NAME.app"
 
 if [ ! -d node_modules ]; then

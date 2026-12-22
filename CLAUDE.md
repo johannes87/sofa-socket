@@ -1,12 +1,12 @@
-# WebSocket Remote for Kodi: notes for Claude
+# Sofa Socket: notes for Claude
 
 A small remote control for Kodi, as a macOS app and an Android app. See README.md for features, layout and commands.
 
 ## Name and license
 
-- The name is *WebSocket Remote for Kodi* (below the Android icon: *WebSocket Remote*). Never name it
-  "Kodi …" or use Kodi's logo (trademark); keep the "not affiliated" note in the README.
-- App ID on both platforms: `io.github.johannes87.websocketremoteforkodi`. It must not change once published.
+- The name is *Sofa Socket*. Kodi is a trademark: mention it only to describe what the app controls,
+  never in the app's name or ID, and don't use Kodi's logo. Keep the "not affiliated" note in the README.
+- App ID on both platforms: `io.github.johannes87.sofasocket`. It must not change once published.
 - MIT license. When a dependency is added or removed, update `THIRD_PARTY_NOTICES.txt`.
 
 ## Language
@@ -85,7 +85,7 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
 - The menu bar would say "osascript"; `main.js` patches `CFBundleName` in memory before
   `NSApplication.sharedApplication`. Keep that order.
 - Settings (Kodi address) are stored via NSUserDefaults, suite
-  `io.github.johannes87.websocketremoteforkodi`, through the
+  `io.github.johannes87.sofasocket`, through the
   `kodiStore` message handler and `window.__kodiSaved`.
 - JXA has no tests here. After changing `macos/`, run the app and check it actually starts.
 

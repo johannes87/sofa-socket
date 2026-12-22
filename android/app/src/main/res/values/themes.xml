@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Dark like the page, so nothing flashes white while the app starts -->
-    <style name="Theme.WebSocketRemote" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.SofaSocket" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/bg</item>
     </style>

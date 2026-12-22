@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WebSocketRemoteForKodi"
+rootProject.name = "SofaSocket"
 include(":app")

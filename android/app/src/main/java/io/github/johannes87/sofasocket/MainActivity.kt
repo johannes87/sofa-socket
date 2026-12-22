@@ -1,4 +1,4 @@
-package io.github.johannes87.websocketremoteforkodi
+package io.github.johannes87.sofasocket
 
 import android.Manifest
 import android.annotation.SuppressLint

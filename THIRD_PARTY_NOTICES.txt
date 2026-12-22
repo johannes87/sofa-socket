@@ -1,4 +1,4 @@
-WebSocket Remote for Kodi contains the following third-party software.
+Sofa Socket contains the following third-party software.
 Its own license is in the file LICENSE.
 
 ==============================================================================

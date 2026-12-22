@@ -1,4 +1,4 @@
-# WebSocket Remote for Kodi
+# Sofa Socket
 
 A small remote control for [Kodi](https://kodi.tv), as a macOS app and an Android app. It talks to Kodi only through
 **JSON-RPC over WebSocket** (`ws://<kodi-ip>:9090/jsonrpc`). It does not use Kodi's HTTP control or web interface,
@@ -35,7 +35,7 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 | `tsconfig.json` | Type checking settings, used by VS Code and `npm run typecheck`. |
 | `biome.jsonc` | Lint and format settings (Biome, including accessibility rules), used by VS Code, `npm run lint` and `npm run format`. |
 | `.git-blame-ignore-revs` | Commits that only reformatted code, so `git blame` skips them. |
-| `build.sh` | Builds the page, then `build/WebSocket Remote for Kodi.app`. With `--install` it also copies the app to `~/Applications`. |
+| `build.sh` | Builds the page, then `build/Sofa Socket.app`. With `--install` it also copies the app to `~/Applications`. |
 | `build-android.sh` | Builds the page, then the Android app (debug APK, or release APK with `--release`), and prints the path of the APK. |
 | `LICENSE`, `THIRD_PARTY_NOTICES.txt` | License of this project and of the software built into the apps. Both apps contain them. |
 | `tests/mock_kodi.py` | Simulated Kodi (JSON-RPC over WebSocket, including queues and notifications). |
@@ -76,7 +76,7 @@ npm ci
 ./build.sh --install
 ```
 
-Then quit the running app (Cmd+Q) and start *WebSocket Remote for Kodi* again. `build.sh` runs `npm run build`
+Then quit the running app (Cmd+Q) and start *Sofa Socket* again. `build.sh` runs `npm run build`
 (esbuild) and puts the page into the app; the app itself uses `osascript` and WebKit, which are
 part of macOS.
 
@@ -132,13 +132,13 @@ published app can never be updated again:
 
 ```sh
 "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" -genkeypair \
-  -keystore ~/websocket-remote.jks -alias release -keyalg RSA -keysize 4096 -validity 10000
+  -keystore ~/sofa-socket.jks -alias release -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Then create `android/keystore.properties` (git-ignored); the build now writes `app-release.apk`:
 
 ```properties
-storeFile=/Users/<you>/websocket-remote.jks
+storeFile=/Users/<you>/sofa-socket.jks
 storePassword=…
 keyAlias=release
 keyPassword=…
@@ -161,7 +161,7 @@ For every release raise `versionCode` and `versionName` in `android/app/build.gr
 
    ```sh
    adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-   adb shell am start -n io.github.johannes87.websocketremoteforkodi/.MainActivity
+   adb shell am start -n io.github.johannes87.sofasocket/.MainActivity
    ```
 
    With a phone connected at the same time, use `adb -e` for the emulator and `adb -d` for the phone.
@@ -231,9 +231,9 @@ Screenshots of the test runs are written to `tests/screenshots/`, which git igno
   That is why the remote runs from a local file or the app, and not from a website.
 - The menu bar would show `osascript`, the real executable. `main.js` patches the bundle name
   in memory before AppKit starts, so it shows
-  *WebSocket Remote for Kodi* instead.
+  *Sofa Socket* instead.
 - In the app, IP address and port are stored with `NSUserDefaults` (suite
-  `io.github.johannes87.websocketremoteforkodi`).
+  `io.github.johannes87.sofasocket`).
   In a browser and in the Android app they are stored in `localStorage`.
 - The Android app loads the page as `file:///android_asset/…` for the same reason: from an `https://`
   address it could not open `ws://`. Android's WebView also blocks `ws://` unless

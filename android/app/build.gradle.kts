@@ -12,12 +12,12 @@ val keystore = Properties().apply {
 }
 
 android {
-    namespace = "io.github.johannes87.websocketremoteforkodi"
+    namespace = "io.github.johannes87.sofasocket"
     compileSdk = libs.versions.compileSdk.get().toInt()
     buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
-        applicationId = "io.github.johannes87.websocketremoteforkodi"
+        applicationId = "io.github.johannes87.sofasocket"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1

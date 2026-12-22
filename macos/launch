@@ -1,4 +1,4 @@
 #!/bin/sh
-# Opens the WebSocket Remote for Kodi window (JavaScript for Automation + WebKit).
+# Opens the Sofa Socket window (JavaScript for Automation + WebKit).
 DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
 exec /usr/bin/osascript -l JavaScript "$DIR/main.js" "$DIR"

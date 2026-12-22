@@ -4,7 +4,7 @@ ObjC.import('WebKit');
 // Global references so nothing gets released from memory
 var app, win, web, winDelegate, storeHandler, defaults;
 
-var SUITE = 'io.github.johannes87.websocketremoteforkodi';
+var SUITE = 'io.github.johannes87.sofasocket';
 
 ObjC.registerSubclass({
   name: 'KFWindowDelegate',
@@ -43,10 +43,10 @@ function buildMenu() {
   var main = $.NSMenu.alloc.init;
 
   var appItem = menuItem('', null, '');
-  var appMenu = $.NSMenu.alloc.initWithTitle('WebSocket Remote for Kodi');
-  appMenu.addItem(menuItem('Hide WebSocket Remote for Kodi', 'hide:', 'h'));
+  var appMenu = $.NSMenu.alloc.initWithTitle('Sofa Socket');
+  appMenu.addItem(menuItem('Hide Sofa Socket', 'hide:', 'h'));
   appMenu.addItem($.NSMenuItem.separatorItem);
-  appMenu.addItem(menuItem('Quit WebSocket Remote for Kodi', 'terminate:', 'q'));
+  appMenu.addItem(menuItem('Quit Sofa Socket', 'terminate:', 'q'));
   appItem.submenu = appMenu;
   main.addItem(appItem);
 
@@ -75,21 +75,21 @@ function run(argv) {
   var resDir = argv[0];
   defaults = $.NSUserDefaults.alloc.initWithSuiteName(SUITE);
 
-  // Show "WebSocket Remote for Kodi" instead of "osascript" in the menu bar: the running program is
+  // Show "Sofa Socket" instead of "osascript" in the menu bar: the running program is
   // osascript, so patch its in-memory bundle info before AppKit reads it.
   try {
     var bundle = $.NSBundle.mainBundle;
     [bundle.infoDictionary, bundle.localizedInfoDictionary].forEach(function (d) {
       if (d && !d.isNil() && d.isKindOfClass($.NSMutableDictionary)) {
-        d.setObjectForKey($('WebSocket Remote for Kodi'), 'CFBundleName');
-        d.setObjectForKey($('WebSocket Remote for Kodi'), 'CFBundleDisplayName');
+        d.setObjectForKey($('Sofa Socket'), 'CFBundleName');
+        d.setObjectForKey($('Sofa Socket'), 'CFBundleDisplayName');
       }
     });
   } catch (e) {}
 
   app = $.NSApplication.sharedApplication;
   app.setActivationPolicy(0); // NSApplicationActivationPolicyRegular
-  try { $.NSProcessInfo.processInfo.processName = 'WebSocket Remote for Kodi'; } catch (e) {}
+  try { $.NSProcessInfo.processInfo.processName = 'Sofa Socket'; } catch (e) {}
   try {
     var icon = $.NSImage.alloc.initWithContentsOfFile(resDir + '/AppIcon.icns');
     if (icon && !icon.isNil()) app.applicationIconImage = icon;
@@ -121,7 +121,7 @@ function run(argv) {
   // Titled | Closable | Miniaturizable | Resizable
   win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(rect, 1 | 2 | 4 | 8, 2, false);
   win.releasedWhenClosed = false;
-  win.title = 'WebSocket Remote for Kodi';
+  win.title = 'Sofa Socket';
   win.backgroundColor = $.NSColor.colorWithSRGBRedGreenBlueAlpha(0.071, 0.078, 0.094, 1);
   win.minSize = $.NSMakeSize(360, 420);
   win.contentView = web;
