@@ -36,7 +36,7 @@ That opens port 9090. It has no authentication, so only enable it on a trusted n
 | `tsconfig.json` | Type checking settings, used by VS Code and `npm run typecheck`. |
 | `biome.jsonc` | Lint and format settings (Biome, including accessibility rules), used by VS Code, `npm run lint` and `npm run format`. |
 | `.git-blame-ignore-revs` | Commits that only reformatted code, so `git blame` skips them. |
-| `build.sh` | Builds the page, then `build/Sofa Socket.app`. With `--install` it also copies the app to `~/Applications`. |
+| `build-macos.sh` | Builds the page, then `build/Sofa Socket.app`. With `--install` it also copies the app to `~/Applications`. |
 | `build-android.sh` | Builds the page, then the Android app (debug APK, or release APK with `--release`), and prints the path of the APK. |
 | `LICENSE`, `THIRD_PARTY_NOTICES.txt` | License of this project and of the software built into the apps. Both apps contain them. |
 | `tests/mock_kodi.py` | Simulated Kodi (JSON-RPC over WebSocket, including queues and notifications). |
@@ -74,10 +74,10 @@ npm ci
 ## Build and install
 
 ```sh
-./build.sh --install
+./build-macos.sh --install
 ```
 
-Then quit the running app (Cmd+Q) and start *Sofa Socket* again. `build.sh` runs `npm run build`
+Then quit the running app (Cmd+Q) and start *Sofa Socket* again. `build-macos.sh` runs `npm run build`
 (esbuild) and puts the page into the app; the app itself uses `osascript` and WebKit, which are
 part of macOS.
 

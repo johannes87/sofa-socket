@@ -138,7 +138,7 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
      `python3 -m playwright install chromium`). It includes an accessibility check with axe-core;
      `KNOWN_A11Y_VIOLATIONS` in `tests/test_ui.py` lists rules that still fail. Don't add to it.
 2. If a file that goes into the app changed (anything in `src/` or `macos/`), run
-   `./build.sh --install` so the installed app matches the repo, then tell the user to restart it (Cmd+Q, open again).
+   `./build-macos.sh --install` so the installed app matches the repo, then tell the user to restart it (Cmd+Q, open again).
    If anything in `src/` or `android/` changed, also run `./build-android.sh` and tell the user to
    install the new APK.
 3. When the change uses a new Kodi JSON-RPC method or notification, extend `tests/mock_kodi.py` so it

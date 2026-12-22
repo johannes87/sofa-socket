@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds "Sofa Socket.app" from the sources in this repo.
-#   ./build.sh            -> build/Sofa Socket.app
-#   ./build.sh --install  -> additionally replaces ~/Applications/Sofa Socket.app
+#   ./build-macos.sh            -> build/Sofa Socket.app
+#   ./build-macos.sh --install  -> additionally replaces ~/Applications/Sofa Socket.app
 # Needs Node.js and the packages from "npm ci".
 set -eu
 
