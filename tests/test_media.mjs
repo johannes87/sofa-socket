@@ -1,8 +1,9 @@
 // Unit tests for the pure helpers (Media) in src/media.ts. No browser and no build needed:
 //     npm test        (runs node --test tests/test_media.mjs)
 // Node runs the TypeScript file directly; it strips the type annotations.
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { Media } from "../src/media.ts";
 
 test("fmtTime", () => {

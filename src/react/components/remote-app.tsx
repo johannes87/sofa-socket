@@ -5,9 +5,9 @@ import { ConnectionPanel } from "./connection-panel.tsx";
 import { NowPlaying } from "./now-playing.tsx";
 import { PlayLink } from "./play-link.tsx";
 import { QueuePanel } from "./queue-panel.tsx";
+import styles from "./remote-app.module.css";
 import { RemotePad } from "./remote-pad.tsx";
 import { SendText } from "./send-text.tsx";
-import styles from "./remote-app.module.css";
 import { ToastLine } from "./toast-line.tsx";
 import { TrademarkNote } from "./trademark-note.tsx";
 

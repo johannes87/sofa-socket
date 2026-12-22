@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useModels } from "../hooks/models-context.tsx";
 import common from "../../styles/common.module.css";
+import { useModels } from "../hooks/models-context.tsx";
 
 /** "Send text": types into an on-screen keyboard that is open in Kodi. */
 export function SendText() {

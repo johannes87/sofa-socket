@@ -196,7 +196,8 @@ npm run typecheck
 
 Format and lint with Biome (code quality and accessibility rules, formatting with 2 spaces and
 80 columns). The Biome extension for VS Code uses the same version and `biome.jsonc`.
-`npm run lint` also fails when a file is not formatted:
+`npm run lint` also fails when a file is not formatted or its imports are not sorted;
+`npm run format` fixes both:
 
 ```sh
 npm run format

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import common from "../../styles/common.module.css";
 import { useModels } from "../hooks/models-context.tsx";
 import { useModel } from "../hooks/use-model.ts";
-import common from "../../styles/common.module.css";
 import styles from "./connection-panel.module.css";
 
 /** Colour of the status dot */

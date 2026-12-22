@@ -125,12 +125,13 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
 ## After every change
 
 1. Format, then run the type check and the tests (after `npm ci` if `node_modules/` is missing):
-   - `npm run format` formats `src/` and `tests/` with Biome (2 spaces, 80 columns, double quotes).
+   - `npm run format` formats `src/` and `tests/` with Biome (2 spaces, 80 columns, double quotes)
+     and sorts the imports.
      Biome does not wrap comments or strings; put a comment that would make a code line longer
      than 80 columns on its own line above it. Formatting can move code away from a
      `biome-ignore` comment; `npm run lint` then reports the suppression as unused.
    - `npm run typecheck` must report no errors (TypeScript 7; VS Code checks with its own TypeScript 6).
-   - `npm run lint` (Biome lint and format check, same rules as the editor via `biome.jsonc`) must
+   - `npm run lint` (Biome lint, format and import order check, same rules as the editor via `biome.jsonc`) must
      report no errors. Rules set to `"warn"` there are known findings waiting to be fixed; don't
      add new ones.
    - `npm test` (unit tests for `Media`)

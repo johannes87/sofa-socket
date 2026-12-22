@@ -6,8 +6,8 @@
   "scripts": {
     "build": "esbuild src/main.ts --bundle --format=iife --target=es2022 --jsx=automatic --minify --define:process.env.NODE_ENV='\"production\"' --banner:js='\"use strict\";' --outfile=dist/remote.js --log-level=warning && cp src/remote.html LICENSE THIRD_PARTY_NOTICES.txt dist/",
     "typecheck": "tsc -p .",
-    "lint": "biome lint && biome format",
-    "format": "biome format --write",
+    "lint": "biome check",
+    "format": "biome check --write --linter-enabled=false",
     "test": "node --test tests/test_media.mjs",
     "test:ui": "python3 tests/test_ui.py"
   },

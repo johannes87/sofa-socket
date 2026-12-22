@@ -1,8 +1,8 @@
 import { Media } from "../../media.ts";
+import common from "../../styles/common.module.css";
 import { useModels } from "../hooks/models-context.tsx";
 import { useModel } from "../hooks/use-model.ts";
 import { useRemoteActions } from "../hooks/use-remote-actions.ts";
-import common from "../../styles/common.module.css";
 import styles from "./now-playing.module.css";
 import { VolumeControl } from "./volume-control.tsx";
 
