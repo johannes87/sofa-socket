@@ -1,6 +1,6 @@
 # Kodi Remote: notes for Claude
 
-A small macOS remote control for Kodi. See README.md for features, layout and commands.
+A small remote control for Kodi, as a macOS app and an Android app. See README.md for features, layout and commands.
 
 ## Language
 
@@ -16,7 +16,7 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   (`--format=iife`) plus `dist/kodi-remote.css`, which `Kodi-Remote.html` loads with
   `<script src="kodi-remote.js"></script>` and `<link rel="stylesheet" href="kodi-remote.css">`.
   The built page must keep working when opened directly as a local file (`file://`) and inside the
-  app. So: keep the IIFE format, never `type="module"` in the HTML (blocked for `file://`), no CDN.
+  Mac and Android apps. So: keep the IIFE format, never `type="module"` in the HTML (blocked for `file://`), no CDN.
   The only runtime dependencies are `react` and `react-dom`. All packages are pinned to exact
   versions in `package.json`; ask before adding another package.
 - `dist/` and `node_modules/` are git-ignored build output; never edit or commit them.
@@ -38,6 +38,8 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   unsubscribe function. `Events` maps each event name to its `detail` type.
 - `app.ts` (`App`): creates the models, wires them together and runs the refresh timer. No rendering.
   `start()` connects to the saved address; `RemoteApp` calls it once all components listen.
+- `android-bridge.ts`: the page's side of the bridge to the Android app (see below). It must do nothing
+  when `window.kodiAndroid` is missing (browser, Mac app).
 - `react/`: the bridge between models and components. `ModelsProvider`/`useModels()` give every
   component the `App` (no passing models through props). `useModel(model)` re-renders a component
   after each event of that model (via `useSyncExternalStore` on `Emitter.revision`).
@@ -60,6 +62,9 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
   - Each component has its own `xyz.module.css` next to it (CSS Modules, class names are made unique
     by esbuild). Style through classes, not IDs; express state with ARIA attributes or native
     states (`aria-current`, `aria-pressed`, `:disabled`) and select on them in CSS.
+  - Touch screens: nothing may need a mouse or a keyboard. Put `:hover` styles that would stick after a
+    tap into `@media (hover: hover)`, and what touch needs into `@media (hover: none)`; tap targets
+    there are at least `--touch-target` (44 px). `test_phone` checks this.
   - Tests must not depend on class names: use IDs, ARIA attributes, `data-testid`, titles or `data-*`.
 - One class or component per file (small helper components may share a file). Private state uses
   `#fields`. Model commands throw on errors; components show them via `toast.run(...)`. Use
@@ -75,6 +80,33 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
 - Settings (Kodi address) are stored via NSUserDefaults, suite `local.kodi-remote`, through the
   `kodiStore` message handler and `window.__kodiSaved`.
 - JXA has no tests here. After changing `macos/`, run the app and check it actually starts.
+
+## Android app (`android/`)
+
+- Kotlin, one `ComponentActivity` with a WebView that shows `dist/`. The UI stays the React page: no
+  Compose, no AppCompat, no Capacitor, no Trusted Web Activity. The only libraries are
+  `androidx.activity` and `androidx.webkit`; ask before adding another one.
+- minSdk 26, targetSdk and compileSdk 37. All versions are pinned, stable releases, in
+  `gradle/libs.versions.toml` (Gradle itself in `gradle/wrapper/gradle-wrapper.properties`).
+- Load the page as `file:///android_asset/web/Kodi-Remote.html`, never through `WebViewAssetLoader`
+  or another `https://` address: an HTTPS page may not open `ws://`.
+- `res/xml/network_security_config.xml` must allow cleartext, or the WebView blocks `ws://`.
+- `ACCESS_LOCAL_NETWORK` is a runtime permission from API 37 on: ask before loading the page, show the
+  hint when it is denied, and don't ask below API 37.
+- Edge-to-edge: `MainActivity` pads the WebView by the window insets (system bars, cutout, keyboard),
+  because older WebViews report system bars as `env(safe-area-inset-*)` = 0. It consumes the insets,
+  so the page's own `env()` padding (for phone browsers) does not add up.
+- Don't handle the Back key (no `onBackPressed`, no `KEYCODE_BACK`), so that Android's predictive back
+  animation works. Android may keep the app in the background after Back.
+- Bridge to the page: `WebViewCompat.addWebMessageListener` with the origin rule `file://`, never
+  `addJavascriptInterface`. The page sends `{"type":"status","connected":…}`, the app answers with
+  `volumeUp` / `volumeDown`. Without `WEB_MESSAGE_LISTENER` the volume keys stay with the phone.
+- Kodi's address is kept in `localStorage`; it survives restarts, so there is no native store.
+- `app/src/main/assets/web/` is copied from `dist/` by the build; never edit or commit it. The launcher
+  icon in `res/drawable/` is generated by `tools/make_icon.py`.
+- There are no automated tests here. After changing `android/`, run `./build-android.sh` and
+  `./gradlew lintDebug` (in `android/`, must report nothing), and check the app in an emulator with
+  `tests/mock_kodi.py` (address `10.0.2.2`).
 
 ## After every change
 
@@ -93,6 +125,8 @@ A small macOS remote control for Kodi. See README.md for features, layout and co
      `KNOWN_A11Y_VIOLATIONS` in `tests/test_ui.py` lists rules that still fail. Don't add to it.
 2. If a file that goes into the app changed (anything in `src/` or `macos/`), run
    `./build.sh --install` so the installed app matches the repo, then tell the user to restart it (Cmd+Q, open again).
+   If anything in `src/` or `android/` changed, also run `./build-android.sh` and tell the user to
+   install the new APK.
 3. When the change uses a new Kodi JSON-RPC method or notification, extend `tests/mock_kodi.py` so it
    behaves like Kodi, and add a check to `tests/test_ui.py`.
 
