@@ -337,6 +337,35 @@ async def test_phone(browser):
         await context.close()
 
 
+async def test_android_bridge(browser):
+    """The page's side of the bridge to the Android app, with a stand-in for the object the app injects."""
+    kodi = MockKodi()
+    context = await browser.new_context()
+    await context.add_init_script(
+        "window.kodiAndroid = { sent: [], onmessage: null, postMessage(m) { this.sent.push(JSON.parse(m)); } }")
+    pg = await context.new_page()
+    sent = "() => kodiAndroid.sent.at(-1)"
+    press = "key => kodiAndroid.onmessage({ data: key })"
+    async with kodi.serve():
+        await pg.goto(PAGE)
+        check("reports not connected at the start", await pg.evaluate(sent) == {"type": "status", "connected": False})
+        await connect(pg)
+        check("reports the connection", await pg.evaluate(sent) == {"type": "status", "connected": True})
+        await pg.evaluate(press, "volumeUp")
+        await pg.wait_for_timeout(200)
+        check("volume up key", kodi.volume == 45, str(kodi.volume))
+        await pg.evaluate(press, "volumeDown")
+        await pg.wait_for_timeout(200)
+        check("volume down key", kodi.volume == 40, str(kodi.volume))
+        await pg.evaluate(press, "somethingElse")
+        await pg.wait_for_timeout(200)
+        check("other messages are ignored", kodi.calls.count("Application.SetVolume") == 2)
+        await pg.click("#connectBtn")
+        await pg.wait_for_timeout(300)
+        check("reports the disconnect", await pg.evaluate(sent) == {"type": "status", "connected": False})
+    await context.close()
+
+
 async def test_reconnects_when_shown_again(browser):
     """Coming back to the page while it waits for the next retry connects at once."""
     kodi = MockKodi()
@@ -357,7 +386,7 @@ async def main():
         browser = await p.chromium.launch()
         for test in (test_connect_and_controls, test_typing_does_not_use_partial_address, test_queue,
                      test_queue_background_refresh, test_disconnect_and_reconnect, test_accessibility,
-                     test_phone, test_reconnects_when_shown_again):
+                     test_phone, test_android_bridge, test_reconnects_when_shown_again):
             print(f"\n{test.__name__}")
             await test(browser)
         await browser.close()

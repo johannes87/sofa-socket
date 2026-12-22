@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -33,6 +34,7 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
+    private var volumeBridge: VolumeBridge? = null
 
     private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { showPageOrHint() }
@@ -65,6 +67,11 @@ class MainActivity : ComponentActivity() {
         removeWebView()
         super.onDestroy()
     }
+
+    /** While Kodi is connected the volume keys, also held down, belong to Kodi. */
+    @SuppressLint("RestrictedApi") // false alarm: dispatchKeyEvent is public in android.app.Activity
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        volumeBridge?.handleKey(event) == true || super.dispatchKeyEvent(event)
 
     /**
      * The window reaches under the system bars. Padding keeps the WebView clear of them, of display
@@ -102,12 +109,14 @@ class MainActivity : ComponentActivity() {
             allowContentAccess = false
         }
         view.webViewClient = PageClient()
+        volumeBridge = VolumeBridge.attach(view)
         root.removeAllViews()
         root.addView(view)
         view.loadUrl(PAGE_URL)
     }
 
     private fun removeWebView() {
+        volumeBridge = null
         root.removeAllViews()
         web?.destroy()
         web = null
