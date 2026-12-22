@@ -54,6 +54,7 @@ async def test_connect_and_controls(browser):
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         await connect(pg)
+        check("trademark notice is shown", "Kodi is a registered trademark" in await pg.text_content("#trademark"))
         check("status shows connection", "Connected to Kodi 21.3" in await pg.text_content("#statusText"))
         check("now playing title", await pg.text_content("#nowTitle") == "Pilot")
         check("episode subtitle", await pg.text_content("#nowSub") == "Some Show · S01E02")
@@ -329,7 +330,7 @@ async def test_phone(browser):
         await pg.screenshot(path=str(SHOTS / "phone.png"), full_page=True)
         await pg.evaluate("() => scrollTo(0, document.documentElement.scrollHeight)")
         bottom, height = await pg.evaluate(
-            "() => [document.querySelector('#toast').getBoundingClientRect().bottom, innerHeight]")
+            "() => [document.querySelector('#root').lastElementChild.getBoundingClientRect().bottom, innerHeight]")
         check("content ends above the navigation bar", bottom <= height - insets["bottom"], f"{bottom} of {height}")
         found = await a11y_violations(pg)
         check("no accessibility violations on a phone", not (found.keys() - KNOWN_A11Y_VIOLATIONS), str(found))

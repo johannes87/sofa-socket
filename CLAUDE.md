@@ -5,7 +5,9 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
 ## Name and license
 
 - The name is *Sofa Socket*. Kodi is a trademark: mention it only to describe what the app controls,
-  never in the app's name or ID, and don't use Kodi's logo. Keep the "not affiliated" note in the README.
+  never in the app's name or ID, and don't use Kodi's logo. Keep the notes in the README and
+  the app (`TrademarkNote`): "Kodi®" at the first mention, "registered trademark of the XBMC
+  Foundation", not affiliated.
 - App ID on both platforms: `io.github.johannes87.sofasocket`. It must not change once published.
 - MIT license. When a dependency is added or removed, update `THIRD_PARTY_NOTICES.txt`.
 
@@ -56,7 +58,7 @@ A small remote control for Kodi, as a macOS app and an Android app. See README.m
   The global shortcuts (`useKeyboardShortcuts`) leave keys to the focused element where it handles
   them itself: text fields, arrows on sliders, Enter/Space on buttons reached with Tab.
 - `components/` (`RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`,
-  `PlayLink`, `QueuePanel`, `ToastLine`): the **only** code that renders. Function components with
+  `PlayLink`, `QueuePanel`, `ToastLine`, `TrademarkNote`): the **only** code that renders. Function components with
   hooks. Read model state while rendering; use `useEffect(() => model.on(...), [model])` for one-off
   reactions to events. Keep the element IDs, `data-act`/`data-input` attributes and titles:
   `tests/test_ui.py` relies on them.

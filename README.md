@@ -1,6 +1,6 @@
 # Sofa Socket
 
-A small remote control for [Kodi](https://kodi.tv), as a macOS app and an Android app. It talks to Kodi only through
+A small remote control for [Kodi](https://kodi.tv)®, as a macOS app and an Android app. It talks to Kodi only through
 **JSON-RPC over WebSocket** (`ws://<kodi-ip>:9090/jsonrpc`). It does not use Kodi's HTTP control or web interface,
 so Kodi's web server can stay off.
 
@@ -9,7 +9,7 @@ navigation keys, keyboard shortcuts, sending text, playing links (YouTube via th
 and a live view of Kodi's video and music queues with play now / play next / add to queue.
 
 This is an independent project. It is not affiliated with or endorsed by the XBMC Foundation.
-Kodi® is a trademark of the XBMC Foundation.
+Kodi is a registered trademark of the XBMC Foundation.
 
 ## Kodi setup
 
@@ -58,7 +58,7 @@ Models know nothing about React; components get them through a React context.
 | App | `app.ts` | `App` creates the models, wires them together, and runs the refresh timer. |
 | Android bridge | `android-bridge.ts` | Reports the connection state to the Android app and receives its volume keys. Does nothing in a browser or the Mac app. |
 | React bridge | `react/*` | `ModelsProvider`/`useModels()` (context with the `App`), `useModel()` (re-render on model events), shared button and keyboard actions. |
-| Components | `components/*.tsx` | `RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`, `PlayLink`, `QueuePanel`, `ToastLine`: render the models and turn clicks and keys into model calls. |
+| Components | `components/*.tsx` | `RemoteApp`, `ConnectionPanel`, `NowPlaying`, `VolumeControl`, `RemotePad`, `SendText`, `PlayLink`, `QueuePanel`, `ToastLine`, `TrademarkNote`: render the models and turn clicks and keys into model calls. |
 | Entry | `main.tsx` | Creates the `App` and renders `RemoteApp`. |
 | Styles | `styles/*.css`, `components/*.module.css` | `tokens.css` (CSS variables), `base.css` (element styles), CSS Modules per component. esbuild bundles them into `dist/remote.css`. |
 

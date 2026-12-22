@@ -9,6 +9,7 @@ import { RemotePad } from "./remote-pad.tsx";
 import { SendText } from "./send-text.tsx";
 import styles from "./remote-app.module.css";
 import { ToastLine } from "./toast-line.tsx";
+import { TrademarkNote } from "./trademark-note.tsx";
 
 /** The whole remote. The controls are disabled while not connected. */
 export function RemoteApp() {
@@ -48,6 +49,7 @@ export function RemoteApp() {
         </div>
       </fieldset>
       <ToastLine />
+      <TrademarkNote />
     </>
   );
 }
