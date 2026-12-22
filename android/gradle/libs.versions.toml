@@ -1,0 +1,19 @@
+# All versions of the Android build, pinned. Gradle itself: wrapper/gradle-wrapper.properties
+[versions]
+agp = "9.5.3"
+kotlin = "2.5.0"
+activity = "1.13.1"
+webkit = "1.18.0"
+compileSdk = "37"
+targetSdk = "37"
+minSdk = "26"
+buildTools = "37.0.0"
+
+[libraries]
+androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
+androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
+# The Android Gradle plugin brings its own, older Kotlin; the root build script replaces it with this one
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same values as in src/styles/tokens.css -->
+<resources>
+    <color name="bg">#121418</color>
+    <color name="text">#E9EBEE</color>
+    <color name="accent">#3D9BE9</color>
+</resources>
