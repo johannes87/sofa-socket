@@ -55,6 +55,11 @@
   &:active {
     transform: none;
   }
+  /* The duration goes below the title (see .duration) */
+  @media (hover: none) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
 }
 
 .num {
@@ -74,6 +79,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* The move and remove buttons leave little width: up to two lines */
+  @media (hover: none) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 .sub {
   display: block;
@@ -88,6 +101,13 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   flex: none;
+  @media (hover: none) {
+    flex-basis: 100%;
+    padding-left: 30px; /* below the title: width of .num plus the gap */
+    &:empty {
+      display: none;
+    }
+  }
 }
 
 /* Move up / down / remove: visible while the row is hovered or has keyboard focus */
@@ -98,6 +118,12 @@
   opacity: 0;
   &:disabled {
     visibility: hidden;
+  }
+  /* No hover on touch screens: always visible, and large enough to tap */
+  @media (hover: none) {
+    opacity: 1;
+    padding: 0;
+    font-size: 16px;
   }
 }
 
@@ -114,8 +140,14 @@
     gap: 8px;
     padding: 0 6px;
     border-radius: var(--radius-row);
-    &:hover {
-      background: var(--panel2);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--panel2);
+      }
+    }
+    @media (hover: none) {
+      gap: 4px;
+      padding: 2px 0;
     }
     &[aria-current="true"] {
       background: var(--accent-soft);

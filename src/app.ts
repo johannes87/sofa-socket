@@ -45,11 +45,14 @@ export class App {
     });
     this.queue.on("error", (e) => this.toast.show(e.detail.message));
 
-    // Coming back to the window: catch up at once instead of waiting for the next tick
+    // Coming back to the window: catch up at once instead of waiting for the next tick, and
+    // reconnect at once if the connection was lost in the meantime (phones cut it in standby)
     const catchUp = () => {
       if (this.conn.isOpen) {
         this.player.refresh();
         this.queue.refresh({ quiet: true });
+      } else {
+        this.conn.retryNow();
       }
     };
     window.addEventListener("focus", catchUp);

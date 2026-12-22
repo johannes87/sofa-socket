@@ -18,6 +18,15 @@
   border-radius: var(--radius-small);
   cursor: pointer;
   position: relative;
+  /* The bar is thin; on touch screens an invisible area around it takes taps too */
+  @media (hover: none) {
+    margin: 26px 0 18px;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -18px 0;
+    }
+  }
   > div {
     height: 100%;
     width: 0;

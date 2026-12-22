@@ -94,8 +94,12 @@ export function ConnectionPanel() {
       });
     }
   };
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") connect();
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+    connect();
+    // On a phone the on-screen keyboard would keep covering the remote
+    if (host.trim() && matchMedia("(hover: none)").matches)
+      e.currentTarget.blur();
   };
 
   return (
@@ -110,6 +114,8 @@ export function ConnectionPanel() {
           aria-label="Kodi IP address"
           placeholder="IP address, e.g. 192.168.1.50"
           autoComplete="off"
+          autoCapitalize="none"
+          enterKeyHint="go"
           spellCheck={false}
           value={host}
           onChange={(e) => {
@@ -125,6 +131,7 @@ export function ConnectionPanel() {
           aria-label="Port"
           min="1"
           max="65535"
+          enterKeyHint="go"
           title="WebSocket port (default 9090)"
           value={port}
           onChange={(e) => {

@@ -263,11 +263,101 @@ async def test_accessibility(browser):
         await pg.close()
 
 
+async def test_phone(browser):
+    """A touch screen without a mouse: everything is visible, large enough to tap and clear of the system bars."""
+    kodi = MockKodi()
+    kodi.playlists[1].append(MockKodi.make_item(
+        "/m/1.mkv", "A rather long film title that does not fit into one line on a phone", type="movie", runtime=5400))
+    for name in ("Two", "Three", "Four"):
+        kodi.playlists[1].append(MockKodi.make_item(f"/m/{name}.mkv", name, type="movie", runtime=5400))
+    kodi.active = (1, 0)
+    insets = {"top": 48, "bottom": 34, "left": 20, "right": 20}
+    async with kodi.serve():
+        context = await browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        pg = await context.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        await connect(pg)
+        await queue_rows(pg)
+        check("on-screen keyboard closes after connecting", await pg.evaluate("() => document.activeElement === document.body"))
+        check("phone emulation has no hover", await pg.evaluate("() => matchMedia('(hover: none)').matches"))
+
+        # size, opacity and what a tap on the middle would hit, for each enabled move/remove button
+        buttons = await pg.eval_on_selector_all(
+            "#queue li button:not([data-testid=play]):not(:disabled)", """els => els.map(e => {
+                e.scrollIntoView({ block: "center" });
+                const r = e.getBoundingClientRect();
+                return { title: e.title, width: r.width, height: r.height, opacity: getComputedStyle(e).opacity,
+                         hit: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e };
+            })""")
+        # "Two" cannot move above the playing item, "Four" cannot move down
+        check("move and remove buttons are there", len(buttons) == 7, str(buttons))
+        check("move and remove buttons are visible without hover",
+              all(b["opacity"] == "1" and b["hit"] for b in buttons), str(buttons))
+        check("move and remove buttons are at least 44 px",
+              all(b["width"] >= 44 and b["height"] >= 44 for b in buttons), str(buttons))
+        titles = await pg.eval_on_selector_all("#queue [data-testid=title]", "els => els.map(e => e.clientWidth)")
+        check("titles keep a readable width", min(titles) >= 80, str(titles))
+
+        small = await pg.eval_on_selector_all("button", """els => els.filter(e => e.checkVisibility())
+            .map(e => [e.id || e.title || e.textContent, e.offsetWidth, e.offsetHeight]).filter(b => b[1] < 44 || b[2] < 44)""")
+        check("all buttons are at least 44 px", not small, str(small))
+        check("no horizontal scrolling", await pg.evaluate(
+            "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+
+        await pg.tap("#queue li:nth-child(3) button[title='Move down']")
+        check("tap moves an item", (await queue_rows(pg))[2:] == ["Four", "Three"], str(await queue_rows(pg)))
+        await pg.tap("#queue li:nth-child(4) button[title=Remove]")
+        check("tap removes an item", (await queue_rows(pg))[2:] == ["Four"], str(await queue_rows(pg)))
+        calls_before = len(kodi.calls)
+        await pg.locator("#progress").scroll_into_view_if_needed()
+        box = await pg.locator("#progress").bounding_box()
+        await pg.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] - 12)
+        await pg.wait_for_timeout(300)
+        check("a tap just above the thin progress bar seeks", "Player.Seek" in kodi.calls[calls_before:])
+
+        # Notch and system bars: nothing lies under them at either end of the page
+        cdp = await context.new_cdp_session(pg)
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": insets})
+        await pg.wait_for_timeout(200)
+        await pg.evaluate("() => scrollTo(0, 0)")
+        top = await pg.evaluate("() => document.querySelector('#root').firstElementChild.getBoundingClientRect().toJSON()")
+        check("content starts below the status bar", top["top"] >= insets["top"], str(top))
+        check("content stays clear of the sides",
+              top["left"] >= insets["left"] and top["right"] <= 390 - insets["right"], str(top))
+        SHOTS.mkdir(exist_ok=True)
+        await pg.screenshot(path=str(SHOTS / "phone.png"), full_page=True)
+        await pg.evaluate("() => scrollTo(0, document.documentElement.scrollHeight)")
+        bottom, height = await pg.evaluate(
+            "() => [document.querySelector('#toast').getBoundingClientRect().bottom, innerHeight]")
+        check("content ends above the navigation bar", bottom <= height - insets["bottom"], f"{bottom} of {height}")
+        found = await a11y_violations(pg)
+        check("no accessibility violations on a phone", not (found.keys() - KNOWN_A11Y_VIOLATIONS), str(found))
+        check("no page errors", not errors, "; ".join(errors))
+        await context.close()
+
+
+async def test_reconnects_when_shown_again(browser):
+    """Coming back to the page while it waits for the next retry connects at once."""
+    kodi = MockKodi()
+    pg = await browser.new_page()
+    async with kodi.serve():
+        await connect(pg)
+    await pg.wait_for_timeout(300)
+    check("lost connection is noticed", "Retrying" in await pg.text_content("#statusText"))
+    async with kodi.serve():
+        await pg.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+        await pg.wait_for_timeout(700)      # the automatic retry would take 5 s
+        check("reconnects at once", "Connected" in await pg.text_content("#statusText"))
+        await pg.close()
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         for test in (test_connect_and_controls, test_typing_does_not_use_partial_address, test_queue,
-                     test_queue_background_refresh, test_disconnect_and_reconnect, test_accessibility):
+                     test_queue_background_refresh, test_disconnect_and_reconnect, test_accessibility,
+                     test_phone, test_reconnects_when_shown_again):
             print(f"\n{test.__name__}")
             await test(browser)
         await browser.close()

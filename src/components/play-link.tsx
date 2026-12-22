@@ -41,6 +41,8 @@ export function PlayLink() {
             type="text"
             placeholder="https://… (video/audio file or YouTube)"
             autoComplete="off"
+            autoCapitalize="none"
+            enterKeyHint="go"
             spellCheck={false}
             value={url}
             onChange={(e) => setUrl(e.target.value)}

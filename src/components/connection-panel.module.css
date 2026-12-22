@@ -19,8 +19,15 @@ button.primary {
   border-color: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
-  &:hover {
-    background: var(--accent-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--accent-hover);
+    }
+  }
+  @media (hover: none) {
+    &:active {
+      background: var(--accent-hover);
+    }
   }
 }
 

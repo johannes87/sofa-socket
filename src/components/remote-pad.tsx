@@ -106,7 +106,7 @@ export function RemotePad() {
           Toggle fullscreen
         </button>
       </div>
-      <div className={common.hint}>
+      <div className={`${common.hint} ${styles.keyboard}`}>
         Keyboard: <kbd>←↑→↓</kbd> <kbd>Enter</kbd> <kbd>Esc</kbd>{" "}
         <kbd>Space</kbd> <kbd>X</kbd> <kbd>+</kbd>/<kbd>−</kbd> <kbd>M</kbd>{" "}
         <kbd>H</kbd> <kbd>I</kbd> <kbd>C</kbd> <kbd>O</kbd>

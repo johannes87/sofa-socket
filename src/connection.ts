@@ -66,6 +66,11 @@ export class KodiConnection extends Emitter<ConnectionEvents> {
     this.#open();
   }
 
+  /** While waiting for the next automatic retry: tries at once. Otherwise does nothing. */
+  retryNow(): void {
+    if (this.#wanted && !this.#ws) this.#open();
+  }
+
   disconnect(): void {
     this.#wanted = false;
     clearTimeout(this.#retryTimer);

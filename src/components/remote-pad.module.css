@@ -14,8 +14,15 @@
     color: var(--on-accent);
     font-weight: 600;
     font-size: 16px;
-    &:hover {
-      background: var(--accent-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--accent-hover);
+      }
+    }
+    @media (hover: none) {
+      &:active {
+        background: var(--accent-hover);
+      }
     }
   }
 }
@@ -31,5 +38,12 @@
   button {
     font-size: 13px;
     padding: 8px 0;
+  }
+}
+
+/* Keyboard shortcuts are no help on a phone */
+.keyboard {
+  @media (hover: none) {
+    display: none;
   }
 }

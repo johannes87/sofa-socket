@@ -6,6 +6,10 @@
   input[type="range"] {
     flex: 1;
     accent-color: var(--accent);
+    min-width: 0;
+    @media (hover: none) {
+      height: var(--touch-target);
+    }
   }
 }
 

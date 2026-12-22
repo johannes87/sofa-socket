@@ -23,6 +23,7 @@ export function SendText() {
             type="text"
             placeholder="When an on-screen keyboard is open in Kodi"
             autoComplete="off"
+            enterKeyHint="send"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {

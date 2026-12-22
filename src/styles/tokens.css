@@ -29,4 +29,5 @@
   --radius-row: 8px;
   --radius-small: 4px;
   --gap: 12px;
+  --touch-target: 44px; /* smallest size of a button on touch screens */
 }

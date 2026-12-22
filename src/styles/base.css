@@ -19,7 +19,12 @@ body {
     sans-serif;
   display: flex;
   justify-content: center;
-  padding: 20px 14px 40px;
+  /* Clear of notches and system bars where the page itself reaches under them (phone browsers).
+     The Android app insets the whole WebView instead, so env() is 0 there. */
+  padding: calc(20px + env(safe-area-inset-top))
+    calc(14px + env(safe-area-inset-right))
+    calc(40px + env(safe-area-inset-bottom))
+    calc(14px + env(safe-area-inset-left));
   -webkit-user-select: none;
   user-select: none;
 }
@@ -62,17 +67,33 @@ button {
     background 0.12s,
     transform 0.05s;
 
-  &:hover {
-    background: var(--hover);
+  /* Only with a mouse: on touch screens :hover would stick after a tap */
+  @media (hover: hover) {
+    &:hover {
+      background: var(--hover);
+    }
   }
   &:active {
     transform: scale(0.96);
+  }
+  @media (hover: none) {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    /* no double-tap zoom when a button is tapped quickly */
+    touch-action: manipulation;
+    &:active {
+      background: var(--hover);
+    }
   }
 }
 
 details {
   summary {
     cursor: pointer;
+    @media (hover: none) {
+      padding: 11px 0;
+      margin: -11px 0;
+    }
     font-weight: 600;
     list-style: none;
     &::-webkit-details-marker {
